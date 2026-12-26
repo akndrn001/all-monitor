@@ -148,7 +148,7 @@ fun SettingsPage(
                                 },
                                 enabled = !isCheckingUpdate,
                                 shape = CircleShape,
-                                color = if (availableUpdate != null) MuseColors.Accent else MuseColors.TextPrimary,
+                                color = MuseColors.Accent,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
@@ -221,6 +221,12 @@ fun SettingsPage(
         }
 
         // Card 2: Preferensi Aplikasi
+        item(key = "theme_card", contentType = "theme_card") {
+            Box(modifier = Modifier.padding(horizontal = 18.dp)) {
+                ThemeModeCard()
+            }
+        }
+
         item(key = "prefs_card", contentType = "prefs_card") {
             Box(modifier = Modifier.padding(horizontal = 18.dp)) {
                 EditorialCard(
@@ -395,5 +401,43 @@ private fun SettingsToggleRow(
                 uncheckedBorderColor = Color.Transparent
             )
         )
+    }
+}
+
+@Composable
+private fun ThemeModeCard() {
+    val context = LocalContext.current
+    EditorialCard(shape = RoundedCornerShape(24.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Tampilan",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MuseColors.TextPrimary
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { item ->
+                    val selected = ThemeState.mode == item
+                    Surface(
+                        selected = selected,
+                        onClick = { ThemeState.select(context, item) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MuseColors.Accent else MuseColors.SurfaceSoft,
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) Color.White else MuseColors.TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

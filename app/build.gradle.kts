@@ -49,8 +49,9 @@ android {
         applicationId = "com.allmonitor.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+        resourceConfigurations += listOf("en", "in")
 
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("update.repo").getOrElse("")}\"")
         buildConfigField("String", "SPACE_MASK_HEX", "\"$spaceMaskHex\"")
@@ -75,9 +76,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // Tanpa keystore sendiri, pakai kunci debug agar APK tetap bisa dipasang
+            signingConfig = signingConfigs.getByName(
+                if (keystorePropertiesFile.exists()) "release" else "debug"
+            )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -92,6 +94,10 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    packaging {
+        resources.excludes += listOf("META-INF/*.version", "META-INF/**/*.kotlin_module", "kotlin/**", "DebugProbesKt.bin")
     }
 
     buildFeatures {

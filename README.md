@@ -19,8 +19,8 @@ Google tidak mengizinkan login akun Google di dalam WebView. Gemini, Flow, dan t
 
 ## Build APK
 - **GitHub Actions:** push folder ini ke repo baru, buka tab *Actions*, jalankan **Build APK**,
-  lalu unduh artifact `AllMonitor-debug-apk`.
-- **Lokal:** JDK 17 + Android SDK 34, lalu `./gradlew assembleDebug`.
+  lalu unduh artifact `AllMonitor-apk`.
+- **Lokal:** JDK 17 + Android SDK 34, lalu `./gradlew assembleRelease`.
 
 ## Pengaturan opsional
 - `update.repo=pemilik/nama` di `gradle.properties` untuk pembaruan otomatis dari GitHub Releases.

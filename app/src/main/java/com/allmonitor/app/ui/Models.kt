@@ -2,6 +2,7 @@ package com.allmonitor.app.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 enum class AccountStatus(val label: String) {
     ACTIVE("Aktif"),
@@ -24,7 +25,7 @@ enum class HomeTab(val label: String) {
 enum class AccentPreset(
     val id: String,
     val label: String,
-    val color: Color
+    private val base: Color
 ) {
     ORANGE("emerald", "Biru Royal", Color(0xFF1D4ED8)),
     TEAL("mint", "Biru Laut", Color(0xFF0369A1)),
@@ -32,6 +33,10 @@ enum class AccentPreset(
     LAVENDER("lavender", "Indigo", Color(0xFF3730A3)),
     PINK("coral", "Biru Baja", Color(0xFF35618E)),
     YELLOW("amber", "Navy", Color(0xFF172554));
+
+    // Di mode gelap warna dicerahkan supaya tetap terbaca
+    val color: Color
+        get() = if (ThemeState.dark) lerp(base, Color.White, 0.55f) else base
 
     companion object {
         fun fromId(id: String): AccentPreset =
