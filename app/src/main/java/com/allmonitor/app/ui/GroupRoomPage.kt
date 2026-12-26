@@ -426,12 +426,12 @@ internal fun GroupRoomPage(
                         color = MuseColors.SurfaceWhite,
                         border = BorderStroke(1.dp, MuseColors.BorderSubtle)
                     ) {
-                        Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = "Muat ulang Space",
                                 tint = MuseColors.TextPrimary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -444,12 +444,12 @@ internal fun GroupRoomPage(
                         color = MuseColors.SurfaceWhite,
                         border = BorderStroke(1.dp, MuseColors.BorderSubtle)
                     ) {
-                        Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteSweep,
                                 contentDescription = "Bersihkan pesan room",
                                 tint = MuseColors.StatusDanger,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -975,7 +975,7 @@ internal fun GroupRoomPage(
                                 imageVector = Icons.Rounded.AlternateEmail,
                                 contentDescription = "Pilih akun Muse (@)",
                                 tint = MuseColors.Accent,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -995,7 +995,7 @@ internal fun GroupRoomPage(
                                 imageVector = Icons.Rounded.AttachFile,
                                 contentDescription = "Lampirkan file",
                                 tint = if (room.pendingAttachments.isNotEmpty()) Color.White else MuseColors.Accent,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -1067,7 +1067,7 @@ internal fun GroupRoomPage(
                         Box(contentAlignment = Alignment.Center) {
                             if (room.isSending || room.isTranscribingVoice) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.dp,
                                     color = Color.White
                                 )

@@ -301,7 +301,7 @@ fun SettingsPage(
                                         imageVector = Icons.Rounded.CleaningServices,
                                         contentDescription = null,
                                         tint = MuseColors.TextSecondary,
-                                        modifier = Modifier.size(19.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
@@ -365,14 +365,14 @@ private fun SettingsToggleRow(
             Surface(
                 shape = CircleShape,
                 color = MuseColors.SurfaceSoft,
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = if (checked) MuseColors.Accent else MuseColors.TextMuted,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

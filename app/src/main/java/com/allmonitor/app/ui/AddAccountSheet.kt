@@ -91,7 +91,7 @@ fun AddAccountSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                PlatformBadge(platform = chosen, size = 56.dp)
+                PlatformBadge(platform = chosen, size = 48.dp)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -289,7 +289,7 @@ private fun PlatformPicker(onPick: (AiPlatform) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PlatformBadge(platform = item, size = 44.dp)
+                        PlatformBadge(platform = item, size = 40.dp)
                         Text(
                             text = item.label,
                             style = MaterialTheme.typography.labelLarge,

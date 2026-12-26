@@ -49,8 +49,8 @@ android {
         applicationId = "com.allmonitor.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
         resourceConfigurations += listOf("en", "in")
 
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("update.repo").getOrElse("")}\"")
