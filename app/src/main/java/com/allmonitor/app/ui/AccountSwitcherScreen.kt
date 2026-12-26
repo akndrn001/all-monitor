@@ -415,7 +415,7 @@ private fun AccountsPage(
                         Image(
                             painter = painterResource(id = R.drawable.ic_hub_logo),
                             contentDescription = null,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(40.dp)
                         )
 
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -449,7 +449,7 @@ private fun AccountsPage(
                                 if (hasUpdate) MuseColors.AccentBorder else MuseColors.BorderSubtle
                             )
                         ) {
-                            Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = if (hasUpdate) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone,
                                     contentDescription = if (hasUpdate) {
@@ -458,7 +458,7 @@ private fun AccountsPage(
                                         "Cek pembaruan aplikasi"
                                     },
                                     tint = if (hasUpdate) MuseColors.Accent else MuseColors.TextSecondary,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 if (hasUpdate) {
                                     Box(
@@ -478,12 +478,12 @@ private fun AccountsPage(
                             color = MuseColors.SurfaceWhite,
                             border = BorderStroke(1.dp, MuseColors.BorderSubtle)
                         ) {
-                            Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
                                     contentDescription = "Segarkan telemetri",
                                     tint = MuseColors.TextPrimary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -493,7 +493,7 @@ private fun AccountsPage(
                             color = MuseColors.SurfaceWhite,
                             border = BorderStroke(1.dp, MuseColors.BorderSubtle)
                         ) {
-                            Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
                                     contentDescription = "Tambah akun",
@@ -860,7 +860,7 @@ private fun WalletAccountCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                PlatformBadge(platform = platform, size = 44.dp)
+                PlatformBadge(platform = platform, size = 40.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = account.label,
@@ -879,7 +879,7 @@ private fun WalletAccountCard(
                 }
                 Surface(onClick = onAvatarClick, shape = CircleShape, color = MuseColors.SurfaceWhite, modifier = Modifier.size(48.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        AccountAvatar(account = account, size = 42.dp, showLiveDot = isWarmInRam)
+                        AccountAvatar(account = account, size = 40.dp, showLiveDot = isWarmInRam)
                     }
                 }
             }
@@ -1106,7 +1106,7 @@ private fun CompactMiniAccountTile(
                         imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = "Masuk ${account.label}",
                         tint = MuseColors.Accent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1491,7 +1491,7 @@ private fun EditorialBottomNavBar(
                 shape = CircleShape,
                 color = MuseColors.Accent,
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -1546,7 +1546,7 @@ private fun BottomNavIconItem(
                     imageVector = icon,
                     contentDescription = label,
                     tint = tint,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 if (badgeCount > 0) {
                     Box(
@@ -1599,7 +1599,7 @@ internal fun LightPageHeader(
                 border = BorderStroke(1.dp, MuseColors.BorderSubtle)
             ) {
                 Box(
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(40.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1617,14 +1617,14 @@ internal fun LightPageHeader(
                 border = BorderStroke(1.dp, MuseColors.BorderSubtle)
             ) {
                 Box(
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(40.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = "Tambah akun",
                         tint = MuseColors.Accent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1690,7 +1690,7 @@ private fun ChangeAvatarSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                AccountAvatar(account = previewAccount, size = 64.dp)
+                AccountAvatar(account = previewAccount, size = 56.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Ganti Avatar & Warna Kartu",

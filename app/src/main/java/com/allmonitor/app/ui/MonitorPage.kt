@@ -257,7 +257,7 @@ fun MonitorPage(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            AccountAvatar(account = account, size = 34.dp, showLiveDot = isWarm)
+                                            AccountAvatar(account = account, size = 40.dp, showLiveDot = isWarm)
                                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
