@@ -877,7 +877,7 @@ private fun WalletAccountCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Surface(onClick = onAvatarClick, shape = CircleShape, color = Color.White, modifier = Modifier.size(48.dp)) {
+                Surface(onClick = onAvatarClick, shape = CircleShape, color = MuseColors.SurfaceWhite, modifier = Modifier.size(48.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         AccountAvatar(account = account, size = 42.dp, showLiveDot = isWarmInRam)
                     }
@@ -906,7 +906,7 @@ private fun WalletAccountCard(
                     Text(
                         text = "Buka ${platform.label}",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MuseColors.Accent
+                        color = start
                     )
                 }
             }
@@ -1835,7 +1835,7 @@ private fun ChangeAvatarSheet(
                 onClick = { onSaveStyle(selectedAccent.id, selectedIcon.id, clearPhoto) },
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MuseColors.TextPrimary,
+                    containerColor = MuseColors.Accent,
                     contentColor = Color.White
                 ),
                 modifier = Modifier

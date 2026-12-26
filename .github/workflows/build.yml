@@ -9,8 +9,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: bash ./gradlew assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
+      - run: bash ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
+      - name: Ukuran APK
+        run: for f in app/build/outputs/apk/release/*.apk; do echo "::notice::Ukuran APK $(stat -c %s "$f") byte"; done
       - uses: actions/upload-artifact@v4
         with:
-          name: AllMonitor-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: AllMonitor-apk
+          path: app/build/outputs/apk/release/*.apk

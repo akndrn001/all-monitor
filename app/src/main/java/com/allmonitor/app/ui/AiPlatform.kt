@@ -53,8 +53,8 @@ fun PlatformBadge(platform: AiPlatform, size: Dp, modifier: Modifier = Modifier)
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.3f))
-            .background(Color(0xFFE8F0FF))
-            .border(1.dp, Color(0xFFBFD3FF), RoundedCornerShape(size * 0.3f)),
+            .background(MuseColors.AccentSoft)
+            .border(1.dp, MuseColors.AccentBorder, RoundedCornerShape(size * 0.3f)),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -63,7 +63,7 @@ fun PlatformBadge(platform: AiPlatform, size: Dp, modifier: Modifier = Modifier)
                 fontSize = (size.value * 0.36f).sp,
                 fontWeight = FontWeight.Bold
             ),
-            color = Color(0xFF1D4ED8),
+            color = MuseColors.AccentText,
             maxLines = 1
         )
     }

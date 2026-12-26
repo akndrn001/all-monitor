@@ -37,6 +37,7 @@ import com.allmonitor.app.ui.AccountStatus
 import com.allmonitor.app.ui.AccountSwitcherScreen
 import com.allmonitor.app.ui.AddAccountSheet
 import com.allmonitor.app.ui.AiPlatform
+import com.allmonitor.app.ui.ThemeState
 import com.allmonitor.app.ui.CardSoundEffects
 import com.allmonitor.app.ui.DailyActivityPoint
 import com.allmonitor.app.ui.GroupRoomPage
@@ -171,8 +172,13 @@ class MainActivity : ComponentActivity() {
             ).show()
         }
 
+        ThemeState.load(this)
+
         setContent {
             MuseVaultTheme {
+                LaunchedEffect(ThemeState.dark) {
+                    configureSystemBars(isHome = activeAccountId == null, homeTab = selectedHomeTab)
+                }
                 val activeAccount = accounts.firstOrNull { it.id == activeAccountId }
 
                 LaunchedEffect(activeAccountId, selectedHomeTab) {
@@ -590,21 +596,21 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun configureSystemBars(isHome: Boolean, homeTab: HomeTab = HomeTab.ACCOUNTS) {
+        val dark = ThemeState.dark
+        val status: Int
+        val navigation: Int
         if (isHome) {
-            window.statusBarColor = 0xFFF5F8FF.toInt()
-            window.navigationBarColor = 0xFFFFFFFF.toInt()
-            WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = true
-                isAppearanceLightNavigationBars = true
-            }
+            status = (if (dark) 0xFF0B1220 else 0xFFF5F8FF).toInt()
+            navigation = (if (dark) 0xFF111A2B else 0xFFFFFFFF).toInt()
         } else {
-            val obsidian = 0xFF1D4ED8.toInt()
-            window.statusBarColor = obsidian
-            window.navigationBarColor = obsidian
-            WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = false
-            }
+            status = (if (dark) 0xFF111A2B else 0xFF1D4ED8).toInt()
+            navigation = status
+        }
+        window.statusBarColor = status
+        window.navigationBarColor = navigation
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = isHome && !dark
+            isAppearanceLightNavigationBars = isHome && !dark
         }
     }
 

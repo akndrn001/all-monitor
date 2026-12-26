@@ -4,6 +4,9 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,47 +46,47 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-/** Palet slate terang dengan aksen indigo-biru; semua teks utama lolos kontras 4.5:1. */
+/** Palet biru putih (terang) dan biru malam (gelap); semua teks utama lolos kontras 4.5:1. */
 object MuseColors {
     // Warm, airy surfaces inspired by the commerce reference
-    val CanvasBg = Color(0xFFF5F8FF)
-    val SurfaceWhite = Color(0xFFFFFFFF)
-    val SurfaceSoft = Color(0xFFEFF4FF)
-    val SurfaceMuted = Color(0xFFDBE6FB)
+    val CanvasBg: Color get() = if (ThemeState.dark) Color(0xFF0B1220) else Color(0xFFF5F8FF)
+    val SurfaceWhite: Color get() = if (ThemeState.dark) Color(0xFF131C2E) else Color(0xFFFFFFFF)
+    val SurfaceSoft: Color get() = if (ThemeState.dark) Color(0xFF1A253B) else Color(0xFFEFF4FF)
+    val SurfaceMuted: Color get() = if (ThemeState.dark) Color(0xFF243352) else Color(0xFFDBE6FB)
 
     // Borders
-    val BorderSubtle = Color(0xFFDCE6F8)
-    val BorderStrong = Color(0xFFBFD0F0)
+    val BorderSubtle: Color get() = if (ThemeState.dark) Color(0xFF25324D) else Color(0xFFDCE6F8)
+    val BorderStrong: Color get() = if (ThemeState.dark) Color(0xFF374869) else Color(0xFFBFD0F0)
 
     // Text hierarchy
-    val TextPrimary = Color(0xFF0B1F45)
-    val TextSecondary = Color(0xFF42557A)
-    val TextMuted = Color(0xFF5A6B8C)
+    val TextPrimary: Color get() = if (ThemeState.dark) Color(0xFFEEF3FF) else Color(0xFF0B1F45)
+    val TextSecondary: Color get() = if (ThemeState.dark) Color(0xFFB6C4E0) else Color(0xFF42557A)
+    val TextMuted: Color get() = if (ThemeState.dark) Color(0xFF93A3C2) else Color(0xFF5A6B8C)
 
     // Warm orange product accent
-    val Accent = Color(0xFF1D4ED8)
-    val AccentSoft = Color(0xFFE8F0FF)
-    val AccentBorder = Color(0xFFBFD3FF)
-    val AccentText = Color(0xFF1E40AF)
+    val Accent: Color get() = if (ThemeState.dark) Color(0xFF2F6FEB) else Color(0xFF1D4ED8)
+    val AccentSoft: Color get() = if (ThemeState.dark) Color(0xFF1C2C52) else Color(0xFFE8F0FF)
+    val AccentBorder: Color get() = if (ThemeState.dark) Color(0xFF34508C) else Color(0xFFBFD3FF)
+    val AccentText: Color get() = if (ThemeState.dark) Color(0xFF9CC2FF) else Color(0xFF1E40AF)
     val InkOnAccent = Color(0xFFFFFFFF)
 
     // Obsidian bottom navigation bar
-    val NavBarBg = Color(0xFFFFFFFF)
-    val NavIconActive = Color(0xFF1D4ED8)
-    val NavIconInactive = Color(0xFF64748B)
+    val NavBarBg: Color get() = if (ThemeState.dark) Color(0xFF111A2B) else Color(0xFFFFFFFF)
+    val NavIconActive: Color get() = if (ThemeState.dark) Color(0xFF7FB0FF) else Color(0xFF1D4ED8)
+    val NavIconInactive: Color get() = if (ThemeState.dark) Color(0xFF8B9BBB) else Color(0xFF64748B)
 
     // Semantic status tokens
     val StatusLive = Color(0xFF189E68)
-    val StatusLiveBg = Color(0xFFE6F7F0)
-    val StatusLiveText = Color(0xFF0E6E47)
+    val StatusLiveBg: Color get() = if (ThemeState.dark) Color(0xFF10301F) else Color(0xFFE6F7F0)
+    val StatusLiveText: Color get() = if (ThemeState.dark) Color(0xFF6EE0AE) else Color(0xFF0E6E47)
 
     val StatusInfo = Color(0xFF2D7FF9)
-    val StatusInfoBg = Color(0xFFEAF2FF)
-    val StatusInfoText = Color(0xFF1657B8)
+    val StatusInfoBg: Color get() = if (ThemeState.dark) Color(0xFF132B4D) else Color(0xFFEAF2FF)
+    val StatusInfoText: Color get() = if (ThemeState.dark) Color(0xFF9CC4FF) else Color(0xFF1657B8)
 
     val StatusDanger = Color(0xFFE03E59)
-    val StatusDangerBg = Color(0xFFFDECEF)
-    val StatusDangerText = Color(0xFFA31B33)
+    val StatusDangerBg: Color get() = if (ThemeState.dark) Color(0xFF3A1720) else Color(0xFFFDECEF)
+    val StatusDangerText: Color get() = if (ThemeState.dark) Color(0xFFFF9DAE) else Color(0xFFA31B33)
 
     // Chart capsule accents
     val BarViolet = Color(0xFF1E40AF)
@@ -93,17 +96,18 @@ object MuseColors {
     val BarOrange = Color(0xFF1D4ED8)
 
     // Dark WebView workspace overlay tokens
-    val ObsidianBg = Color(0xFF1E3A8A)
-    val SurfaceGlass = Color(0xFF1D4ED8)
-    val SurfaceElevated = Color(0xFF1E40AF)
-    val SurfaceHigh = Color(0xFF1E3A8A)
-    val WorkspaceBorder = Color(0xFF3B6FE0)
+    val ObsidianBg: Color get() = if (ThemeState.dark) Color(0xFF0B1220) else Color(0xFF1E3A8A)
+    val SurfaceGlass: Color get() = if (ThemeState.dark) Color(0xFF111A2B) else Color(0xFF1D4ED8)
+    val SurfaceElevated: Color get() = if (ThemeState.dark) Color(0xFF1A253B) else Color(0xFF1E40AF)
+    val SurfaceHigh: Color get() = if (ThemeState.dark) Color(0xFF243352) else Color(0xFF1E3A8A)
+    val WorkspaceBorder: Color get() = if (ThemeState.dark) Color(0xFF2C3B5C) else Color(0xFF3B6FE0)
     val WorkspaceTextPrimary = Color(0xFFFFFFFF)
     val WorkspaceTextSecondary = Color(0xFFDBEAFE)
     val WorkspaceTextMuted = Color(0xFFBFDBFE)
 }
 
-private val MuseEditorialColorScheme = lightColorScheme(
+private fun museColorScheme(dark: Boolean) =
+    (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = MuseColors.Accent,
     onPrimary = Color.White,
     primaryContainer = MuseColors.AccentSoft,
@@ -183,8 +187,11 @@ val MuseTypography = Typography(
 fun MuseVaultTheme(
     content: @Composable () -> Unit
 ) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = ThemeState.resolve(systemDark)
+    SideEffect { ThemeState.dark = dark }
     MaterialTheme(
-        colorScheme = MuseEditorialColorScheme,
+        colorScheme = museColorScheme(dark),
         typography = MuseTypography,
         content = content
     )
