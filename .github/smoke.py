@@ -11,10 +11,19 @@ def crashed():
     out = adb("logcat", "-d", "-b", "crash").decode(errors="ignore")
     return out if "com.allmonitor.app" in out else ""
 
+def save_log():
+    open("shots/catatan.txt", "w").write("\n".join(log))
+    open("shots/logcat.txt", "wb").write(adb("logcat", "-d", "-t", "3000"))
+
 def check(step):
-    if crashed() or not adb("shell", "pidof", "com.allmonitor.app").strip():
-        trace = "%0A".join(crashed().splitlines()[:40])
-        print(f"::error title=Crash di {step}::{trace}")
+    pid = adb("shell", "pidof", "com.allmonitor.app").strip()
+    log.append(f"{step}: pid={pid.decode() or '-'}")
+    save_log()
+    if crashed() or not pid:
+        log.append(crashed())
+        shot("gagal")
+        save_log()
+        print(f"::error::Aplikasi berhenti di langkah {step}", flush=True)
         sys.exit(1)
 
 def shot(name):
@@ -33,6 +42,9 @@ def tap(text, wait=4):
     log.append(f"tidak ketemu: {text}")
     return False
 
+import atexit, traceback
+atexit.register(save_log)
+sys.excepthook = lambda *e: (log.append("".join(traceback.format_exception(*e))), print("::error::" + log[-1].replace("\n", "%0A"), flush=True))
 adb("install", "-g", glob.glob("app/build/outputs/apk/debug/*.apk")[0])
 adb("logcat", "-c")
 adb("shell", "am", "start", "-n", "com.allmonitor.app/.MainActivity")
