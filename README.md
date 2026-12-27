@@ -216,6 +216,13 @@ Workflow [Build APK](.github/workflows/build.yml) berjalan pada push dan dapat d
 - Penerbitan release mensyaratkan GitHub Actions Secrets <code>KEYSTORE_BASE64</code> dan <code>KEYSTORE_PASSWORD</code> yang sesuai dengan konfigurasi workflow.
 - Tanpa keystore tetap, build biasa menggunakan debug signing; workflow rilis akan menghentikan penerbitan agar APK rilis tidak memakai kunci sementara.
 
+Untuk menerbitkan versi aplikasi <code>0.1</code> dari komputer yang memiliki clone repository, gunakan tag <code>v0.1</code> setelah kedua GitHub Actions Secrets di atas tersedia:
+
+<pre><code>git tag -a v0.1 -m "All Monitor v0.1"
+git push origin v0.1</code></pre>
+
+Workflow kemudian membaca catatan dari <code>docs/release/v0.1.md</code> dan mengunggah <code>AllMonitor.apk</code> ke GitHub Releases.
+
 Untuk pemeriksaan pembaruan dari dalam aplikasi, atur Gradle property berikut sesuai repository:
 
 <pre><code>update.repo=akndrn001/all-monitor</code></pre>
