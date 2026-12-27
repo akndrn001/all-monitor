@@ -21,7 +21,7 @@ jobs:
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > release.jks
-          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=allmonitor\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          printf 'storeFile=release.jks\\nstorePassword=%s\\nkeyAlias=allmonitor\\nkeyPassword=%s\\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
           echo "::notice::Memakai kunci tanda tangan tetap"
       - run: bash ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
       - name: Ukuran APK
@@ -31,16 +31,31 @@ jobs:
           name: AllMonitor-apk
           path: app/build/outputs/apk/release/*.apk
       - name: Terbitkan rilis
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'release: v0.1')
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
         run: |
           export GH_REPO="$GITHUB_REPOSITORY"
           if [ "$HAS_KEY" != "true" ]; then echo "::error::Rilis butuh kunci tanda tangan tetap"; exit 1; fi
+
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            TAG="v0.1"
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "::error::Tag $TAG sudah ada; tidak akan menimpa tag yang sudah diterbitkan"
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" "$GITHUB_SHA" -m "All Monitor $TAG"
+            git push origin "refs/tags/$TAG"
+          else
+            TAG="$GITHUB_REF_NAME"
+          fi
+
           cp app/build/outputs/apk/release/*.apk AllMonitor.apk
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" AllMonitor.apk --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AllMonitor.apk --clobber
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" AllMonitor.apk --verify-tag --title "All Monitor $GITHUB_REF_NAME" --notes-file "docs/release/$GITHUB_REF_NAME.md"
+          gh release create "$TAG" AllMonitor.apk --verify-tag --title "All Monitor $TAG" --notes-file "docs/release/$TAG.md"
