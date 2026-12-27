@@ -30,17 +30,33 @@ jobs:
         with:
           name: AllMonitor-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Tentukan tag rilis
+        id: release
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "create_tag=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == "refs/heads/main" && "$GITHUB_EVENT_NAME" == "push" ]]; then
+            message="$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH")"
+            if [[ "$message" == "release: v0.1" ]]; then
+              echo "tag=v0.1" >> "$GITHUB_OUTPUT"
+              echo "create_tag=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - name: Terbitkan rilis
-        if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'release: v0.1')
+        if: steps.release.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          CREATE_TAG: ${{ steps.release.outputs.create_tag }}
         run: |
           export GH_REPO="$GITHUB_REPOSITORY"
           if [ "$HAS_KEY" != "true" ]; then echo "::error::Rilis butuh kunci tanda tangan tetap"; exit 1; fi
 
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            TAG="v0.1"
+          TAG="$RELEASE_TAG"
+          if [ "$CREATE_TAG" = "true" ]; then
             if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
               echo "::error::Tag $TAG sudah ada; tidak akan menimpa tag yang sudah diterbitkan"
               exit 1
@@ -49,8 +65,6 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git tag -a "$TAG" "$GITHUB_SHA" -m "All Monitor $TAG"
             git push origin "refs/tags/$TAG"
-          else
-            TAG="$GITHUB_REF_NAME"
           fi
 
           cp app/build/outputs/apk/release/*.apk AllMonitor.apk
