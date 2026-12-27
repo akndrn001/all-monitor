@@ -16,6 +16,10 @@
 
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
+<p>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Download latest APK" src="https://img.shields.io/badge/DOWNLOAD%20APK-LATEST%20RELEASE-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+</p>
+
 <p><strong>All your AI accounts in one Android app.</strong><br>
 Manage multiple accounts, swipe between them, monitor device usage, and let AIs discuss in All Space.</p>
 
