@@ -1,6 +1,7 @@
 package com.allmonitor.app
 
 import android.text.Html
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -60,8 +61,11 @@ object LinkReader {
         connection.connectTimeout = 7000
         connection.readTimeout = 7000
         connection.setRequestProperty("Accept-Language", "id,en")
+        connection.setRequestProperty("User-Agent", "AllMonitor/1.3 (Android)")
         try {
-            if (connection.responseCode != 200) return@runCatching null
+            val status = connection.responseCode
+            Log.i("LinkReader", "${connection.url.host} menjawab $status")
+            if (status != 200) return@runCatching null
             connection.inputStream.bufferedReader().use { reader ->
                 val text = StringBuilder()
                 val buffer = CharArray(8192)

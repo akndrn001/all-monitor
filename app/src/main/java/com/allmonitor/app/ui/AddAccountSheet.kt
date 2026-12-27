@@ -1,5 +1,6 @@
 package com.allmonitor.app.ui
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.verticalScroll
@@ -298,6 +299,7 @@ private fun PlatformPicker(onPick: (AiPlatform) -> Unit) {
                         )
                     }
                 }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
