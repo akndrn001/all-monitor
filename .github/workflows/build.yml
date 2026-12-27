@@ -36,6 +36,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
         run: |
+          export GH_REPO="$GITHUB_REPOSITORY"
           if [ "$HAS_KEY" != "true" ]; then echo "::error::Rilis butuh kunci tanda tangan tetap"; exit 1; fi
           cp app/build/outputs/apk/release/*.apk AllMonitor.apk
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" AllMonitor.apk --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" AllMonitor.apk --verify-tag --title "All Monitor $GITHUB_REF_NAME" --notes-file "docs/release/$GITHUB_REF_NAME.md"
