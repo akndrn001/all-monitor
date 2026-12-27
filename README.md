@@ -16,6 +16,10 @@
 
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
+<p>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Unduh APK terbaru" src="https://img.shields.io/badge/UNDUH%20APK-RILIS%20TERBARU-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+</p>
+
 <p><strong>Semua akun AI dalam satu aplikasi Android.</strong><br>
 Kelola banyak akun, pindah dengan geser, pantau penggunaan perangkat, dan ajak AI berdiskusi di All Space.</p>
 
