@@ -49,6 +49,8 @@ server = subprocess.Popen(["python3", "-m", "http.server", "8000", "-d", ".githu
 atexit.register(server.kill)
 adb("install", "-g", glob.glob("app/build/outputs/apk/release/*.apk")[0])
 adb("logcat", "-c")
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+time.sleep(45); adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
 adb("shell", "am", "start", "-n", "com.allmonitor.app/.MainActivity")
 time.sleep(20); check("buka aplikasi")
 def add(name, first=False):
