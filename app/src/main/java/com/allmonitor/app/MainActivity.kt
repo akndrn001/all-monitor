@@ -1,5 +1,9 @@
 package com.allmonitor.app
 
+import com.allmonitor.app.ui.PlatformIcons
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.runtime.mutableStateMapOf
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -58,6 +62,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var telemetryCollector: TelemetryCollector
     private lateinit var backgroundWebViewHost: FrameLayout
     private lateinit var allSpace: AllSpace
+    private val quotaStatus = mutableStateMapOf<String, String>()
+    private val quotaWaits = mutableMapOf<String, CompletableDeferred<Boolean>>()
     private val webViewManager = MuseWebViewManager()
 
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
@@ -140,6 +146,7 @@ class MainActivity : ComponentActivity() {
             isFocusableInTouchMode = false
             descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
         }
+        PlatformIcons.init(applicationContext)
         allSpace = AllSpace(this, lifecycleScope, ::prepareAccountWebViewForSpace)
         accounts = accountRepository.loadAccounts()
         // Pemakaian pertama: langsung minta pilih asisten AI
@@ -267,12 +274,8 @@ class MainActivity : ComponentActivity() {
                         onDeleteAccount = { target -> deleteAccount(target) },
                         onSetEnabled = { target, enabled -> setAccountEnabled(target, enabled) },
                         onCloseAllWarmTabs = { closeAllWarmTabs() },
-                        onSyncAccountQuota = { target ->
-                            val synced = webViewManager.syncAccountUsageById(target.id)
-                            if (!synced || target.platform != AiPlatform.MUSE) {
-                                openAccount(target)
-                            }
-                        },
+                        quotaStatus = quotaStatus,
+                        onSyncAccountQuota = { target -> syncMuseQuota(target) },
                         installedVersion = installedVersion,
                         availableUpdate = availableUpdate,
                         showUpdateDialog = showUpdateDialog,
@@ -360,6 +363,7 @@ class MainActivity : ComponentActivity() {
                                     handleUsageCaptured(account.id, captured, showToast = isManual)
                                 },
                                 onUsageSyncFailed = {
+                                    quotaWaits[account.id]?.complete(false)
                                     Toast.makeText(
                                         this@MainActivity,
                                         "Pastikan akun sudah login di muse.ai untuk sync kuota.",
@@ -466,7 +470,7 @@ class MainActivity : ComponentActivity() {
             onUsageCaptured = { captured, isManual ->
                 handleUsageCaptured(account.id, captured, showToast = isManual)
             },
-            onUsageSyncFailed = {},
+            onUsageSyncFailed = { quotaWaits[account.id]?.complete(false) },
             onRendererGone = {
                 warmAccountIds = webViewManager.warmAccountIds
             },
@@ -685,6 +689,7 @@ class MainActivity : ComponentActivity() {
         showToast: Boolean
     ) {
         val target = accounts.firstOrNull { it.id == accountId } ?: return
+        quotaWaits[accountId]?.complete(true)
         val normalized = captured.copy(syncedAtText = accountRepository.formatSyncTimestamp())
         val previous = target.usageQuota
         val valuesChanged = previous == null ||
@@ -729,6 +734,45 @@ class MainActivity : ComponentActivity() {
         accounts = updated
         accountRepository.saveAccounts(updated)
         refreshTelemetry(probeNetwork = false, checkCookies = true)
+    }
+
+    /** Muat Muse kalau belum, baca kuotanya, lalu laporkan hasil yang sebenarnya. */
+    private fun syncMuseQuota(account: MuseAccount) {
+        if (account.platform != AiPlatform.MUSE || !account.enabled) {
+            openAccount(account)
+            return
+        }
+        if (quotaWaits[account.id]?.isActive == true) return
+        val result = CompletableDeferred<Boolean>()
+        quotaWaits[account.id] = result
+        quotaStatus[account.id] = "Menyinkron…"
+        lifecycleScope.launch {
+            val webView = prepareAccountWebViewForSpace(account)
+            var onMuse = false
+            for (attempt in 0 until 30) {
+                delay(1000)
+                val url = webView.url.orEmpty()
+                onMuse = AiPlatform.MUSE.matches(url) && webView.progress == 100
+                if (onMuse) break
+            }
+            if (!onMuse) {
+                quotaStatus[account.id] = "Gagal: halaman muse.ai tidak terbuka. Buka akunnya dan login dulu."
+                quotaWaits.remove(account.id)
+                return@launch
+            }
+            delay(1500)
+            webViewManager.scanUsageNow(webView)
+            when (withTimeoutOrNull(25_000) { result.await() }) {
+                true -> quotaStatus[account.id] = "Berhasil dibaca dari muse.ai"
+                false -> webView.evaluateJavascript("window.__museSyncReason || ''") { raw ->
+                    val reason = raw.trim('"').ifBlank { "data tidak ditemukan" }
+                    quotaStatus[account.id] =
+                        "Gagal: $reason. Buka akun Muse, masuk ke halaman Usage, lalu tekan Sinkron lagi."
+                }
+                null -> quotaStatus[account.id] = "Gagal: muse.ai tidak merespons. Coba lagi."
+            }
+            quotaWaits.remove(account.id)
+        }
     }
 
     private fun setAccountEnabled(account: MuseAccount, enabled: Boolean) {

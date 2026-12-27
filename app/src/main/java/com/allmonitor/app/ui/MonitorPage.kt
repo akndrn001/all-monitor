@@ -36,6 +36,7 @@ fun MonitorPage(
     onAddAccountClick: () -> Unit,
     onOpenAccount: (MuseAccount) -> Unit,
     onSetEnabled: (MuseAccount, Boolean) -> Unit,
+    quotaStatus: Map<String, String>,
     onSyncAccountQuota: (MuseAccount) -> Unit,
     onCloseAllWarmTabs: () -> Unit
 ) {
@@ -143,7 +144,17 @@ fun MonitorPage(
                         if (account.platform == AiPlatform.MUSE && account.enabled) {
                             val used = account.usageQuota?.weeklyUsedPercent
                             if (used != null) Meter("Kuota mingguan terpakai", "$used%", used / 100f)
-                            TextButton(onClick = { onSyncAccountQuota(account) }) { Text("Sinkron kuota") }
+                            val synced = account.usageQuota?.syncedAtText.orEmpty()
+                            val status = quotaStatus[account.id]
+                            Text(
+                                text = status ?: if (synced.isBlank()) "Kuota belum pernah dibaca" else "Terakhir dibaca $synced",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (status?.startsWith("Gagal") == true) MuseColors.StatusDangerText else MuseColors.TextSecondary
+                            )
+                            TextButton(
+                                enabled = status != "Menyinkron…",
+                                onClick = { onSyncAccountQuota(account) }
+                            ) { Text("Sinkron kuota") }
                         }
                     }
                 }

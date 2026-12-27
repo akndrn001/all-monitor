@@ -1,5 +1,9 @@
 package com.allmonitor.app.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -33,7 +37,11 @@ enum class AiPlatform(
     FLOW("flow", "Flow", "Fl", "https://labs.google/fx/tools/flow", listOf("labs.google")),
     GROK("grok", "Grok", "Gk", "https://grok.com", listOf("grok.com")),
     DEEPSEEK("deepseek", "DeepSeek", "DS", "https://chat.deepseek.com", listOf("chat.deepseek.com")),
-    PERPLEXITY("perplexity", "Perplexity", "Px", "https://www.perplexity.ai", listOf("perplexity.ai"));
+    PERPLEXITY("perplexity", "Perplexity", "Px", "https://www.perplexity.ai", listOf("perplexity.ai")),
+    QWEN("qwen", "Qwen", "Qw", "https://chat.qwen.ai", listOf("chat.qwen.ai", "qwen.ai")),
+    KIMI("kimi", "Kimi", "Ki", "https://www.kimi.com", listOf("kimi.com")),
+    COPILOT("copilot", "Copilot", "Co", "https://copilot.microsoft.com", listOf("copilot.microsoft.com", "copilot.com")),
+    MANUS("manus", "Manus", "Ma", "https://manus.im/app", listOf("manus.im"));
 
     /** Cocokkan host persis atau subdomainnya, bukan sekadar "mengandung teks". */
     fun matches(rawUrl: String): Boolean {
@@ -49,6 +57,23 @@ enum class AiPlatform(
 
 @Composable
 fun PlatformBadge(platform: AiPlatform, size: Dp, modifier: Modifier = Modifier) {
+    // Ikon resmi yang diambil dari situsnya; singkatan dipakai kalau belum tersedia
+    val icon = PlatformIcons.icons[platform.id]
+    if (icon != null) {
+        Image(
+            bitmap = icon,
+            contentDescription = platform.label,
+            contentScale = ContentScale.Fit,
+            filterQuality = FilterQuality.High,
+            modifier = modifier
+                .size(size)
+                .clip(RoundedCornerShape(size * 0.3f))
+                .background(Color.White)
+                .border(1.dp, MuseColors.AccentBorder, RoundedCornerShape(size * 0.3f))
+                .padding(size * 0.14f)
+        )
+        return
+    }
     Box(
         modifier = modifier
             .size(size)

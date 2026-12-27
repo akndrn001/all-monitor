@@ -1,0 +1,80 @@
+package com.allmonitor.app
+
+import android.text.Html
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+data class LinkInfo(val url: String, val source: String, val title: String, val author: String, val description: String)
+
+/** Membaca judul dan keterangan publik dari link YouTube, TikTok, dan Instagram. Bukan isi videonya. */
+object LinkReader {
+    private val LINK = Regex("""https://[^\s<>"]+""")
+
+    fun sourceOf(url: String): String? {
+        val host = runCatching { URL(url).host.lowercase() }.getOrNull() ?: return null
+        fun on(domain: String) = host == domain || host.endsWith(".$domain")
+        return when {
+            on("youtube.com") || on("youtu.be") -> "YouTube"
+            on("tiktok.com") -> "TikTok"
+            on("instagram.com") -> "Instagram"
+            else -> null
+        }
+    }
+
+    fun links(text: String): List<String> =
+        LINK.findAll(text).map { it.value.trimEnd('.', ',', ')', ']') }
+            .filter { sourceOf(it) != null }.distinct().take(3).toList()
+
+    suspend fun read(url: String): LinkInfo? = withContext(Dispatchers.IO) {
+        val source = sourceOf(url) ?: return@withContext null
+        val encoded = URLEncoder.encode(url, "UTF-8")
+        val embed = when (source) {
+            "YouTube" -> "https://www.youtube.com/oembed?format=json&url=$encoded"
+            "TikTok" -> "https://www.tiktok.com/oembed?url=$encoded"
+            else -> null
+        }?.let { address -> fetch(address)?.let { runCatching { JSONObject(it) }.getOrNull() } }
+        val page = if (source == "TikTok") null else fetch(url)
+        var title = embed?.optString("title").orEmpty().ifBlank { meta(page, "og:title") }
+        val author = embed?.optString("author_name").orEmpty()
+        val description = meta(page, "og:description")
+        // Halaman tanpa data (mis. dinding login) hanya memberi nama situsnya
+        if (title.equals(source, ignoreCase = true) || title.equals("- $source", ignoreCase = true)) title = ""
+        if (title.isBlank() && (source != "Instagram" || description.isBlank())) null
+        else LinkInfo(url, source, title.take(300), author.take(120), description.take(700))
+    }
+
+    fun meta(page: String?, property: String): String {
+        if (page == null) return ""
+        val tag = Regex("""<meta[^>]+property=["']$property["'][^>]*>""").find(page)?.value ?: return ""
+        val content = Regex("""content="([^"]*)"|content='([^']*)'""").find(tag) ?: return ""
+        val raw = content.groupValues[1].ifEmpty { content.groupValues[2] }
+        return Html.fromHtml(raw, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+    }
+
+    private fun fetch(address: String): String? = runCatching {
+        val connection = URL(address).openConnection() as HttpURLConnection
+        connection.connectTimeout = 7000
+        connection.readTimeout = 7000
+        connection.setRequestProperty("Accept-Language", "id,en")
+        try {
+            if (connection.responseCode != 200) return@runCatching null
+            connection.inputStream.bufferedReader().use { reader ->
+                val text = StringBuilder()
+                val buffer = CharArray(8192)
+                // Tag og: ada di awal halaman; YouTube menaruhnya agak jauh
+                while (text.length < 1_200_000) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    text.append(buffer, 0, count)
+                }
+                text.toString()
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrNull()
+}

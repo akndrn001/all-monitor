@@ -7,7 +7,9 @@
     gemini: 'model-response message-content, model-response',
     deepseek: '.ds-markdown',
     perplexity: '[id^="markdown-content"]',
-    grok: '.response-content-markdown'
+    grok: '.response-content-markdown',
+    copilot: '[data-content="ai-message"]',
+    qwen: '.qwen-markdown'
   };
   var GENERIC = '[data-message-author-role="assistant"], [data-message-role="assistant"], [data-role="assistant"], ' +
     '[data-testid*="assistant-message" i], .markdown, .prose, [class*="markdown"]';
