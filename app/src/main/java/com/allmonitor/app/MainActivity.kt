@@ -665,7 +665,11 @@ class MainActivity : ComponentActivity() {
             activeAccountId = null
         }
         webViewManager.clearSavedUrl(this, account.id)
-        webViewManager.resetOrDeleteProfile(account.id)
+        webViewManager.resetOrDeleteProfile(
+            account.id,
+            account.platform,
+            accounts.any { it.id != account.id && it.platform == account.platform }
+        )
         warmAccountIds = webViewManager.warmAccountIds
         val updated = accounts.map { item ->
             if (item.id == account.id) {
@@ -728,7 +732,11 @@ class MainActivity : ComponentActivity() {
         }
         accountRepository.deleteAvatarImage(account.avatarPath)
         webViewManager.clearSavedUrl(this, account.id)
-        webViewManager.resetOrDeleteProfile(account.id)
+        webViewManager.resetOrDeleteProfile(
+            account.id,
+            account.platform,
+            accounts.any { it.id != account.id && it.platform == account.platform }
+        )
         warmAccountIds = webViewManager.warmAccountIds
         val updated = accounts.filterNot { it.id == account.id }
         accounts = updated
