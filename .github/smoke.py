@@ -71,7 +71,7 @@ tap("Sinkron kuota", 3); shot("3-menyinkron")
 time.sleep(45); shot("4-hasil-sinkron")
 tap("Akun"); tap("Saklar Muse 1")
 tap("All Space"); tap("Pesan untuk semua AI")
-for part in ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://www.tiktok.com/@scout2015/video/6718335390845095173", "https://www.instagram.com/instagram/"]:
+for part in ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://www.tiktok.com/@nasa/video/7679483952507276558", "https://www.instagram.com/instagram/"]:
     adb("shell", "input", "text", part + "%s")
 time.sleep(2); tap("Kirim", 1); time.sleep(70); check("link"); shot("5-link")
 adb("shell", "input", "keyevent", "4"); time.sleep(2); shot("6-link-penuh")
