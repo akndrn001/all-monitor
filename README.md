@@ -11,7 +11,16 @@ Setiap akun punya sesi WebView sendiri.
 3. Geser kartu untuk pindah akun, tekan **Buka** untuk masuk.
 
 ## Khusus akun Muse
-Sync kuota token, badge pesan masuk, pintasan Chats/Search/Settings, dan ruang Grup.
+Sync kuota token, badge pesan masuk, dan pintasan Chats/Search/Settings.
+
+## Saklar on/off
+Akun yang dimatikan tidak dimuat, tidak berjalan di latar, dan tidak ikut All Space. Login tetap tersimpan.
+
+## All Space
+Ruang diskusi untuk semua AI yang menyala (maksimal 6). Aplikasi mengetik pesan ke halaman tiap AI di HP
+dan membaca balasannya, tanpa server. Tiap akun harus sudah login. Cara ini bergantung pada tampilan situs AI,
+jadi bisa berhenti bekerja kalau situsnya berubah, dan sebagian layanan membatasi otomatisasi di ketentuannya.
+Flow tidak ikut karena bukan asisten obrolan.
 
 ## Batasan login
 Google tidak mengizinkan login akun Google di dalam WebView. Gemini, Flow, dan tombol
@@ -24,4 +33,3 @@ Google tidak mengizinkan login akun Google di dalam WebView. Gemini, Flow, dan t
 
 ## Pengaturan opsional
 - `update.repo=pemilik/nama` di `gradle.properties` untuk pembaruan otomatis dari GitHub Releases.
-- `space.properties` (`space.url`, `space.clientKey`) untuk server ruang Grup.

@@ -70,7 +70,7 @@ class TelemetryCollector(private val context: Context) {
         var latencyMs: Long? = null
 
         runCatching {
-            val url = URL(MuseAccount.MUSE_BASE_URL)
+            val url = URL("https://www.google.com/generate_204")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "HEAD"
                 connectTimeout = 4500

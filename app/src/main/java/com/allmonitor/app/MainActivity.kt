@@ -40,7 +40,7 @@ import com.allmonitor.app.ui.AiPlatform
 import com.allmonitor.app.ui.ThemeState
 import com.allmonitor.app.ui.CardSoundEffects
 import com.allmonitor.app.ui.DailyActivityPoint
-import com.allmonitor.app.ui.GroupRoomPage
+import com.allmonitor.app.ui.AllSpacePage
 import com.allmonitor.app.ui.HomeTab
 import com.allmonitor.app.ui.HomeTelemetry
 import com.allmonitor.app.ui.MuseAccount
@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var accountRepository: AccountRepository
     private lateinit var telemetryCollector: TelemetryCollector
     private lateinit var backgroundWebViewHost: FrameLayout
-    private lateinit var groupRoom: GroupRoom
+    private lateinit var allSpace: AllSpace
     private val webViewManager = MuseWebViewManager()
 
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
@@ -111,7 +111,6 @@ class MainActivity : ComponentActivity() {
     private var sessionStartElapsedMs: Long = 0L
     private var lastHomeBackPressedMs: Long = 0L
     private var lastUpdateCheckElapsedMs: Long = 0L
-    private lateinit var spaceWebViewBridge: SpaceWebViewBridge
 
     private var installedVersion by mutableStateOf("1.3.3")
     private var availableUpdate by mutableStateOf<AppUpdateInfo?>(null)
@@ -141,15 +140,7 @@ class MainActivity : ComponentActivity() {
             isFocusableInTouchMode = false
             descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
         }
-        spaceWebViewBridge = SpaceWebViewBridge(::prepareAccountWebViewForSpace)
-        groupRoom = GroupRoom(
-            scope = lifecycleScope,
-            spaceClient = CloudflareSpaceClient(this),
-            webBridge = spaceWebViewBridge,
-            onAccountTurnFinished = { accountId ->
-                webViewManager.resetUnreadBaseline(accountId)
-            }
-        )
+        allSpace = AllSpace(this, lifecycleScope, ::prepareAccountWebViewForSpace)
         accounts = accountRepository.loadAccounts()
         // Pemakaian pertama: langsung minta pilih asisten AI
         showAddSheet = accounts.isEmpty() && savedInstanceState == null
@@ -186,10 +177,6 @@ class MainActivity : ComponentActivity() {
                     if (activeAccountId == null) {
                         val isTelemetryTab = selectedHomeTab == HomeTab.MONITOR
                         refreshTelemetry(probeNetwork = telemetry.museOnline == null, checkCookies = true)
-                        if (selectedHomeTab == HomeTab.GROUP_ROOM) {
-                            refreshGroupRoom()
-                            warmGroupRoomAgents()
-                        }
                         if (isTelemetryTab) {
                             while (activeAccountId == null && selectedHomeTab == HomeTab.MONITOR) {
                                 delay(5000L)
@@ -212,16 +199,10 @@ class MainActivity : ComponentActivity() {
                     BackHandler {
                         when {
                             showAddSheet -> showAddSheet = false
-                            selectedHomeTab == HomeTab.GROUP_ROOM && groupRoom.replyingTo != null -> {
-                                groupRoom.clearReplyTarget()
-                            }
-                            selectedHomeTab == HomeTab.GROUP_ROOM && groupRoom.activeMentionQuery() != null -> {
-                                groupRoom.dismissMentionQuery()
-                            }
                             selectedHomeTab != HomeTab.ACCOUNTS -> {
                                 selectedHomeTab = HomeTab.ACCOUNTS
                             }
-                            groupRoom.activeDispatchAccountIds.isNotEmpty() -> {
+                            allSpace.running -> {
                                 Toast.makeText(
                                     this@MainActivity,
                                     "Berjalan di latar agar balasan tetap masuk",
@@ -248,11 +229,11 @@ class MainActivity : ComponentActivity() {
                     AccountSwitcherScreen(
                         accounts = accounts,
                         groupRoomContent = {
-                            GroupRoomPage(
-                                room = groupRoom,
-                                warmAccountIds = warmAccountIds,
+                            AllSpacePage(
+                                space = allSpace,
+                                accounts = accounts,
                                 onOpenAccount = ::openAccount,
-                                onWakeAccount = ::warmGroupRoomAgent
+                                onAddAccountClick = { showAddSheet = true }
                             )
                         },
                         selectedHomeTab = selectedHomeTab,
@@ -284,7 +265,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onResetSession = { target -> resetAccountSession(target) },
                         onDeleteAccount = { target -> deleteAccount(target) },
-                        onCloseWarmTab = { target -> closeWarmTab(target) },
+                        onSetEnabled = { target, enabled -> setAccountEnabled(target, enabled) },
                         onCloseAllWarmTabs = { closeAllWarmTabs() },
                         onSyncAccountQuota = { target ->
                             val synced = webViewManager.syncAccountUsageById(target.id)
@@ -359,7 +340,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onIncomingMessage = { _ ->
                                     val isForegroundAccount = activeAccountId == account.id
-                                    if (!isForegroundAccount && !groupRoom.shouldSuppressUnread(account.id)) {
+                                    if (!isForegroundAccount && account.id !in allSpace.activeIds) {
                                         // Show in-app message icon badge only (no OS status-bar notification)
                                         updateAccountField(account.id) { it.copy(unreadCount = it.unreadCount + 1) }
                                     }
@@ -426,9 +407,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val currentId = activeAccountId
         webViewManager.resumeAllWarmWebViews()
-        if (groupRoom.activeDispatchAccountIds.isNotEmpty()) {
-            webViewManager.nudgeWarmWebViews(groupRoom.activeDispatchAccountIds)
-            groupRoom.refreshNow()
+        if (allSpace.activeIds.isNotEmpty()) {
+            webViewManager.nudgeWarmWebViews(allSpace.activeIds)
         }
         if (currentId != null) {
             if (sessionStartElapsedMs == 0L) {
@@ -446,40 +426,9 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         flushActiveSessionDuration()
         webViewManager.flushAllCookies()
-        // Keep active Muse Space dispatch WebViews running across brief minimizes
-        webViewManager.pauseAllWebViews(exceptIds = groupRoom.activeDispatchAccountIds)
+        // AI yang sedang menjawab di All Space tetap jalan saat aplikasi diminimalkan
+        webViewManager.pauseAllWebViews(exceptIds = allSpace.activeIds)
         super.onPause()
-    }
-
-    private fun refreshGroupRoom() {
-        val cookies = webViewManager.accountsWithCookies(accounts.map { it.id })
-        cookieAccountIds = cookies
-        groupRoom.syncAccounts(accounts, cookies)
-    }
-
-    private fun warmGroupRoomAgents() {
-        val toWarm = groupRoom.members.filter { it.hasSavedCookie }.take(6)
-        toWarm.forEach { groupRoom.markUnreadSuppressed(it.account.id, 10_000L) }
-        lifecycleScope.launch {
-            spaceWebViewBridge.warmAccounts(toWarm)
-            toWarm.forEach {
-                groupRoom.markUnreadSuppressed(it.account.id, 4_000L)
-                webViewManager.resetUnreadBaseline(it.account.id)
-            }
-            warmAccountIds = webViewManager.warmAccountIds
-        }
-    }
-
-    private fun warmGroupRoomAgent(account: MuseAccount) {
-        val member = groupRoom.members.firstOrNull { it.account.id == account.id } ?: return
-        if (!member.hasSavedCookie) return
-        groupRoom.markUnreadSuppressed(member.account.id, 10_000L)
-        lifecycleScope.launch {
-            spaceWebViewBridge.warmAccounts(listOf(member))
-            groupRoom.markUnreadSuppressed(member.account.id, 4_000L)
-            webViewManager.resetUnreadBaseline(member.account.id)
-            warmAccountIds = webViewManager.warmAccountIds
-        }
     }
 
     private fun prepareAccountWebViewForSpace(account: MuseAccount): android.webkit.WebView {
@@ -498,7 +447,7 @@ class MainActivity : ComponentActivity() {
                 }
             },
             onIncomingMessage = { _ ->
-                if (activeAccountId != account.id && !groupRoom.shouldSuppressUnread(account.id)) {
+                if (activeAccountId != account.id && account.id !in allSpace.activeIds) {
                     updateAccountField(account.id) { it.copy(unreadCount = it.unreadCount + 1) }
                 }
             },
@@ -547,7 +496,6 @@ class MainActivity : ComponentActivity() {
             } else {
                 cookieAccountIds
             }
-            groupRoom.syncAccounts(accounts, detectedCookies)
             if (checkCookies) {
                 dailyActivity = accountRepository.loadRecentDailyActivity()
             }
@@ -655,6 +603,7 @@ class MainActivity : ComponentActivity() {
         val updated = accounts.map { item ->
             if (item.id == account.id) {
                 item.copy(
+                    enabled = true,
                     status = AccountStatus.ACTIVE,
                     lastOpenedText = accountRepository.formatOpenedTimestamp(),
                     openCount = item.openCount + 1,
@@ -706,7 +655,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun resetAccountSession(account: MuseAccount) {
-        groupRoom.invalidate(account.id)
+        allSpace.drop(account.id)
         if (activeAccountId == account.id) {
             flushActiveSessionDuration()
             activeAccountId = null
@@ -767,7 +716,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deleteAccount(account: MuseAccount) {
-        groupRoom.invalidate(account.id)
+        allSpace.drop(account.id)
         if (activeAccountId == account.id) {
             sessionStartElapsedMs = 0L
             activeAccountId = null
@@ -782,13 +731,18 @@ class MainActivity : ComponentActivity() {
         refreshTelemetry(probeNetwork = false, checkCookies = true)
     }
 
-    private fun closeWarmTab(account: MuseAccount) {
-        webViewManager.destroyWebView(account.id, clearCache = false)
+    private fun setAccountEnabled(account: MuseAccount, enabled: Boolean) {
+        if (!enabled) {
+            allSpace.drop(account.id)
+            webViewManager.destroyWebView(account.id, clearCache = false)
+        }
+        updateAccountField(account.id) { it.copy(enabled = enabled) }
         warmAccountIds = webViewManager.warmAccountIds
         refreshTelemetry(probeNetwork = false, checkCookies = false)
     }
 
     private fun closeAllWarmTabs() {
+        allSpace.stop()
         webViewManager.destroyAll()
         warmAccountIds = webViewManager.warmAccountIds
         refreshTelemetry(probeNetwork = false, checkCookies = false)

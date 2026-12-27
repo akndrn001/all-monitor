@@ -40,6 +40,7 @@ class AccountRepository(context: Context) {
                             id = obj.getString("id"),
                             label = obj.getString("label"),
                             status = status,
+                            enabled = obj.optBoolean("enabled", true),
                             accentId = obj.optString("accentId", AccentPreset.ORANGE.id),
                             avatarPath = obj.optString("avatarPath", "").takeIf { it.isNotBlank() && File(it).exists() },
                             avatarIconId = obj.optString("avatarIconId", AvatarIconPreset.INITIALS.id),
@@ -98,6 +99,7 @@ class AccountRepository(context: Context) {
                     put("id", account.id)
                     put("label", account.label)
                     put("status", account.status.name)
+                    put("enabled", account.enabled)
                     put("accentId", account.accentId)
                     if (!account.avatarPath.isNullOrBlank()) {
                         put("avatarPath", account.avatarPath)
