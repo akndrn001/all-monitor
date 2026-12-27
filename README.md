@@ -21,6 +21,8 @@ Ruang diskusi untuk semua AI yang menyala (maksimal 6). Aplikasi mengetik pesan 
 dan membaca balasannya, tanpa server. Tiap akun harus sudah login. Cara ini bergantung pada tampilan situs AI,
 jadi bisa berhenti bekerja kalau situsnya berubah, dan sebagian layanan membatasi otomatisasi di ketentuannya.
 Flow tidak ikut karena bukan asisten obrolan.
+Bisa melampirkan foto, video, audio, atau dokumen (maksimal 5 file, total 25 MB). Jenis file yang diterima
+tergantung tiap layanan AI.
 
 ## Batasan login
 Google tidak mengizinkan login akun Google di dalam WebView. Gemini, Flow, dan tombol

@@ -1,6 +1,12 @@
 package com.allmonitor.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.InputChip
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +75,9 @@ fun AllSpacePage(
     var rounds by rememberSaveable { mutableIntStateOf(1) }
     val listState = rememberLazyListState()
     val last = space.messages.lastOrNull()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        space.addFiles(uris)
+    }
 
     LaunchedEffect(space.messages.size, last?.text?.length) {
         if (space.messages.isNotEmpty()) listState.scrollToItem(space.messages.lastIndex, Int.MAX_VALUE / 2)
@@ -175,19 +184,45 @@ fun AllSpacePage(
                     }
                 }
             }
+            if (space.files.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    space.files.forEach { item ->
+                        InputChip(
+                            selected = true,
+                            onClick = { space.removeFile(item) },
+                            label = {
+                                Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
+                            },
+                            trailingIcon = {
+                                Icon(Icons.Rounded.Close, contentDescription = "Hapus ${item.name}", modifier = Modifier.size(16.dp))
+                            }
+                        )
+                    }
+                }
+            }
+            val status = if (space.preparing) "Menyiapkan file…" else space.notice
+            if (status != null) {
+                Text(status, style = MaterialTheme.typography.bodySmall, color = MuseColors.TextSecondary)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RoundButton(Icons.Rounded.AttachFile, "Lampirkan file", MuseColors.AccentSoft, MuseColors.AccentText) {
+                    if (!space.running) picker.launch(arrayOf("*/*"))
+                }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f).heightIn(max = 140.dp),
-                    placeholder = { Text("Tulis pesan untuk semua AI") },
+                    placeholder = { Text("Pesan untuk semua AI", maxLines = 1) },
                     shape = RoundedCornerShape(20.dp),
                     maxLines = 4
                 )
                 if (space.running) {
                     RoundButton(Icons.Rounded.Stop, "Hentikan", MuseColors.StatusDanger, Color.White) { space.stop() }
                 } else {
-                    val canSend = draft.isNotBlank() && members.isNotEmpty()
+                    val canSend = (draft.isNotBlank() || space.files.isNotEmpty()) && members.isNotEmpty() && !space.preparing
                     RoundButton(
                         Icons.AutoMirrored.Rounded.Send,
                         "Kirim",
