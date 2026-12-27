@@ -120,7 +120,11 @@ private fun museColorScheme(dark: Boolean) =
     onSurface = MuseColors.TextPrimary,
     surfaceVariant = MuseColors.SurfaceSoft,
     onSurfaceVariant = MuseColors.TextSecondary,
-    outline = MuseColors.BorderSubtle,
+    outline = MuseColors.BorderStrong,
+    outlineVariant = MuseColors.BorderSubtle,
+    secondaryContainer = MuseColors.AccentSoft,
+    onSecondaryContainer = MuseColors.AccentText,
+    surfaceContainerHighest = MuseColors.SurfaceMuted,
     error = MuseColors.StatusDanger,
     onError = Color.White
 )
