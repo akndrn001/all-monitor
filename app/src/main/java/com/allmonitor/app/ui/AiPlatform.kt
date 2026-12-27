@@ -1,6 +1,8 @@
 package com.allmonitor.app.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.allmonitor.app.R
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
@@ -57,6 +59,19 @@ enum class AiPlatform(
 
 @Composable
 fun PlatformBadge(platform: AiPlatform, size: Dp, modifier: Modifier = Modifier) {
+    // Ikon yang dibundel dipakai lebih dulu
+    val bundled = bundledLogo(platform)
+    if (bundled != null) {
+        Image(
+            painter = painterResource(bundled),
+            contentDescription = platform.label,
+            modifier = modifier
+                .size(size)
+                .clip(RoundedCornerShape(size * 0.3f))
+                .border(1.dp, MuseColors.AccentBorder, RoundedCornerShape(size * 0.3f))
+        )
+        return
+    }
     // Ikon resmi yang diambil dari situsnya; singkatan dipakai kalau belum tersedia
     val icon = PlatformIcons.icons[platform.id]
     if (icon != null) {
@@ -92,4 +107,14 @@ fun PlatformBadge(platform: AiPlatform, size: Dp, modifier: Modifier = Modifier)
             maxLines = 1
         )
     }
+}
+
+private fun bundledLogo(platform: AiPlatform): Int? = when (platform) {
+    AiPlatform.CHATGPT -> R.drawable.logo_chatgpt
+    AiPlatform.GEMINI -> R.drawable.logo_gemini
+    AiPlatform.GROK -> R.drawable.logo_grok
+    AiPlatform.DEEPSEEK -> R.drawable.logo_deepseek
+    AiPlatform.QWEN -> R.drawable.logo_qwen
+    AiPlatform.DOLA -> R.drawable.logo_dola
+    else -> null
 }
