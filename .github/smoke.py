@@ -45,7 +45,8 @@ def tap(text, wait=4):
 import atexit, traceback
 atexit.register(save_log)
 sys.excepthook = lambda *e: (log.append("".join(traceback.format_exception(*e))), print("::error::" + log[-1].replace("\n", "%0A"), flush=True))
-subprocess.Popen(["python3", "-m", "http.server", "8000", "-d", ".github/mock"])
+server = subprocess.Popen(["python3", "-m", "http.server", "8000", "-d", ".github/mock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+atexit.register(server.kill)
 adb("install", "-g", glob.glob("app/build/outputs/apk/release/*.apk")[0])
 adb("logcat", "-c")
 adb("shell", "am", "start", "-n", "com.allmonitor.app/.MainActivity")
