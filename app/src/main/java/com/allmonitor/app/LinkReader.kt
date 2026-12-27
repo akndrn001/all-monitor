@@ -40,14 +40,27 @@ object LinkReader {
             "TikTok" -> "https://www.tiktok.com/oembed?url=$encoded"
             else -> null
         }?.let { address -> fetch(address)?.let { runCatching { JSONObject(it) }.getOrNull() } }
-        val page = if (source == "TikTok") null else fetch(url)
+        val page = fetch(full)
         var title = embed?.optString("title").orEmpty().ifBlank { meta(page, "og:title") }
-        val author = embed?.optString("author_name").orEmpty()
-        val description = meta(page, "og:description")
+        var author = embed?.optString("author_name").orEmpty()
+        var description = meta(page, "og:description")
+        if (source == "TikTok") {
+            // TikTok sering tidak mengirim judul lewat oEmbed; keterangannya ada di halaman video
+            val caption = tiktokCaption(page)
+            if (title.isBlank()) title = caption
+            if (description.isBlank()) description = caption
+            if (author.isBlank()) author = Regex("""/(@[\w.]+)/""").find(full)?.groupValues?.get(1).orEmpty()
+        }
         // Halaman tanpa data (mis. dinding login) hanya memberi nama situsnya
         if (title.equals(source, ignoreCase = true) || title.equals("- $source", ignoreCase = true)) title = ""
         if (title.isBlank() && (source != "Instagram" || description.isBlank())) null
         else LinkInfo(url, source, title.take(300), author.take(120), description.take(700))
+    }
+
+    private fun tiktokCaption(page: String?): String {
+        val value = page?.let { Regex(""""desc":"((?:[^"\\]|\\.){1,2000})"""").find(it) }?.groupValues?.get(1)
+            ?: return ""
+        return runCatching { JSONObject("{\"v\":\"$value\"}").getString("v").trim() }.getOrDefault("")
     }
 
     private fun isShort(url: String): Boolean {
