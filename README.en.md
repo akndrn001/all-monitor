@@ -216,6 +216,13 @@ The [Build APK](.github/workflows/build.yml) workflow runs on pushes and can als
 - Publishing a release requires the GitHub Actions Secrets <code>KEYSTORE_BASE64</code> and <code>KEYSTORE_PASSWORD</code>, matching the workflow configuration.
 - Without a fixed keystore, normal builds use debug signing; the release workflow stops publishing so a release APK is not signed with a temporary key.
 
+To publish the current app version <code>0.1</code> from a local repository clone, create and push the <code>v0.1</code> tag after both GitHub Actions Secrets above are configured:
+
+<pre><code>git tag -a v0.1 -m "All Monitor v0.1"
+git push origin v0.1</code></pre>
+
+The workflow then reads release notes from <code>docs/release/v0.1.md</code> and uploads <code>AllMonitor.apk</code> to GitHub Releases.
+
 To enable update checks from inside the app, set the following Gradle property for this repository:
 
 <pre><code>update.repo=akndrn001/all-monitor</code></pre>
