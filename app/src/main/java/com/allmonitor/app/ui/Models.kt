@@ -18,7 +18,7 @@ enum class AccountFilter(val label: String) {
 enum class HomeTab(val label: String) {
     ACCOUNTS("Akun"),
     MONITOR("Monitor"),
-    GROUP_ROOM("Grup"),
+    GROUP_ROOM("All Space"),
     SETTINGS("Pengaturan")
 }
 
@@ -95,7 +95,9 @@ data class MuseAccount(
     val sessionExpired: Boolean = false,
     val unreadCount: Int = 0,
     val pendingApprovalsCount: Int = 0,
-    val scheduledTasks: List<String> = emptyList()
+    val scheduledTasks: List<String> = emptyList(),
+    /** Saklar on/off: akun yang mati tidak dimuat dan tidak berjalan di latar. */
+    val enabled: Boolean = true
 ) {
     val platform: AiPlatform
         get() = AiPlatform.fromId(platformId)

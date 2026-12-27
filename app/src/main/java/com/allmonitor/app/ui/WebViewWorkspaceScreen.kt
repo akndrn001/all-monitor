@@ -221,7 +221,7 @@ fun WebViewWorkspaceScreen(
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Rounded.Groups,
-                                            contentDescription = "Sesi Grup",
+                                            contentDescription = "All Space",
                                             tint = Color.White,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -229,7 +229,7 @@ fun WebViewWorkspaceScreen(
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Sesi Grup",
+                                        text = "All Space",
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                         color = Color.White
                                     )

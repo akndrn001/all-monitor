@@ -1,5 +1,8 @@
 package com.allmonitor.app.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Switch
 import android.graphics.BitmapFactory
 
 import androidx.compose.animation.Crossfade
@@ -143,7 +146,7 @@ fun AccountSwitcherScreen(
     onUpdateAvatarStyle: (MuseAccount, String, String, Boolean) -> Unit,
     onResetSession: (MuseAccount) -> Unit,
     onDeleteAccount: (MuseAccount) -> Unit,
-    onCloseWarmTab: (MuseAccount) -> Unit,
+    onSetEnabled: (MuseAccount, Boolean) -> Unit,
     onCloseAllWarmTabs: () -> Unit,
     onSyncAccountQuota: (MuseAccount) -> Unit,
     installedVersion: String = "1.3.3",
@@ -199,21 +202,20 @@ fun AccountSwitcherScreen(
                         onInspectAccount = { inspectingAccountId = it.id },
                         onOpenAccount = onOpenAccount,
                         onAddAccountClick = onAddAccountClick,
-                        onEditAvatar = { avatarEditingAccountId = it.id }
+                        onEditAvatar = { avatarEditingAccountId = it.id },
+                        onSetEnabled = onSetEnabled
                     )
 
                     HomeTab.MONITOR -> MonitorPage(
                         accounts = accounts,
                         telemetry = telemetry,
                         warmAccountIds = warmAccountIds,
-                        cookieAccountIds = cookieAccountIds,
                         onRefreshTelemetry = onRefreshTelemetry,
                         onAddAccountClick = onAddAccountClick,
                         onOpenAccount = onOpenAccount,
+                        onSetEnabled = onSetEnabled,
                         onSyncAccountQuota = onSyncAccountQuota,
-                        onCloseWarmTab = onCloseWarmTab,
-                        onCloseAllWarmTabs = onCloseAllWarmTabs,
-                        onResetSession = { resettingAccount = it }
+                        onCloseAllWarmTabs = onCloseAllWarmTabs
                     )
 
                     HomeTab.GROUP_ROOM -> groupRoomContent()
@@ -356,7 +358,8 @@ private fun AccountsPage(
     onInspectAccount: (MuseAccount) -> Unit,
     onOpenAccount: (MuseAccount) -> Unit,
     onAddAccountClick: () -> Unit,
-    onEditAvatar: (MuseAccount) -> Unit
+    onEditAvatar: (MuseAccount) -> Unit,
+    onSetEnabled: (MuseAccount, Boolean) -> Unit
 ) {
     val activeCount = remember(accounts) { accounts.count { it.status == AccountStatus.ACTIVE } }
     val newCount = remember(accounts) { accounts.count { it.status == AccountStatus.NEW } }
@@ -622,7 +625,7 @@ private fun AccountsPage(
                                     onInspectAccount(account)
                                 }
                             },
-                            onEnterClick = { onOpenAccount(account) },
+                            onToggle = { onSetEnabled(account, it) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -834,6 +837,7 @@ private fun WalletAccountCard(
     val platform = account.platform
     val weeklyRemainPct = account.usageQuota?.weeklyUsedPercent?.let { (100 - it).coerceIn(0, 100) }
     val status = when {
+        !account.enabled -> "Mati"
         account.unreadCount > 0 -> "${account.unreadCount} pesan baru"
         account.sessionExpired -> "Login ulang"
         isWarmInRam -> "Aktif di RAM"
@@ -1060,13 +1064,14 @@ private fun CompactMiniAccountTile(
     isFrontCard: Boolean,
     isWarmInRam: Boolean,
     onTileClick: () -> Unit,
-    onEnterClick: () -> Unit,
+    onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val caption = buildString {
         append(account.platform.label)
         account.usageQuota?.weeklyUsedPercent?.let { append(" · Sisa ${(100 - it).coerceIn(0, 100)}%") }
-        if (account.unreadCount > 0) append(" · ${account.unreadCount} pesan baru")
+        if (!account.enabled) append(" · Mati")
+        else if (account.unreadCount > 0) append(" · ${account.unreadCount} pesan baru")
         else if (isWarmInRam) append(" · Aktif")
     }
 
@@ -1100,16 +1105,11 @@ private fun CompactMiniAccountTile(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Surface(onClick = onEnterClick, shape = CircleShape, color = MuseColors.AccentSoft, modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = "Masuk ${account.label}",
-                        tint = MuseColors.Accent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            Switch(
+                checked = account.enabled,
+                onCheckedChange = onToggle,
+                modifier = Modifier.semantics { contentDescription = "Saklar ${account.label}" }
+            )
         }
     }
 }
@@ -1505,7 +1505,7 @@ private fun EditorialBottomNavBar(
 
             BottomNavIconItem(
                 icon = Icons.Rounded.Groups,
-                label = "Grup",
+                label = "All Space",
                 selected = selectedTab == HomeTab.GROUP_ROOM,
                 onClick = { onTabSelected(HomeTab.GROUP_ROOM) }
             )
