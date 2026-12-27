@@ -3,6 +3,8 @@ on: [push, workflow_dispatch]
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -28,3 +30,12 @@ jobs:
         with:
           name: AllMonitor-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Terbitkan rilis
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then echo "::error::Rilis butuh kunci tanda tangan tetap"; exit 1; fi
+          cp app/build/outputs/apk/release/*.apk AllMonitor.apk
+          gh release create "$GITHUB_REF_NAME" AllMonitor.apk --verify-tag --title "All Monitor $GITHUB_REF_NAME" --notes-file "docs/release/$GITHUB_REF_NAME.md"
