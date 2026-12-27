@@ -81,7 +81,72 @@
     return null;
   }
 
+  var staged = [];
+  function accepts(input, file) {
+    var rule = (input.getAttribute('accept') || '').trim().toLowerCase();
+    if (!rule) return true;
+    var name = file.name.toLowerCase(), type = file.type.toLowerCase();
+    return rule.split(',').some(function (r) {
+      r = r.trim();
+      if (r.charAt(0) === '.') return name.slice(-r.length) === r;
+      if (r.slice(-2) === '/*') return type.indexOf(r.slice(0, -1)) === 0;
+      return r === '*/*' || r === type;
+    });
+  }
+  function fileInput(input, files) {
+    var scope = input;
+    for (var up = 0; up < 8 && scope; up++, scope = scope.parentElement) {
+      var found = scope.querySelectorAll('input[type="file"]');
+      for (var i = found.length - 1; i >= 0; i--) {
+        var el = found[i];
+        if (el.disabled || (files.length > 1 && !el.multiple)) continue;
+        if (files.every(function (f) { return accepts(el, f); })) return el;
+      }
+    }
+    return null;
+  }
+
   window.__space = {
+    begin: function (reset, name, type) {
+      if (reset) staged = [];
+      staged.push({ name: name, type: type, parts: [] });
+      return JSON.stringify({ ok: true });
+    },
+    chunk: function (b64) {
+      if (!staged.length) return JSON.stringify({ ok: false });
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      staged[staged.length - 1].parts.push(bytes);
+      return JSON.stringify({ ok: true });
+    },
+    // Pasang file ke halaman: kolom unggah, kalau tidak ada lewat tempel atau seret
+    attach: function () {
+      var el = composer();
+      if (!el || !staged.length) return JSON.stringify({ ok: false });
+      var dt = new DataTransfer();
+      staged.forEach(function (s) { dt.items.add(new File(s.parts, s.name, { type: s.type })); });
+      staged = [];
+      var files = Array.prototype.slice.call(dt.files);
+      var target = fileInput(el, files);
+      if (target) {
+        target.files = dt.files;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        return JSON.stringify({ ok: true, via: 'input' });
+      }
+      el.focus();
+      // dispatchEvent bernilai false kalau halaman menangani kejadiannya
+      if (!el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }))) {
+        return JSON.stringify({ ok: true, via: 'paste' });
+      }
+      var drop = null;
+      ['dragenter', 'dragover', 'drop'].forEach(function (type) {
+        var ev = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt });
+        var free = el.dispatchEvent(ev);
+        if (type === 'drop') drop = !free;
+      });
+      return JSON.stringify({ ok: drop === true, via: 'drop' });
+    },
     state: function (platform, sent) {
       var input = composer(), r = replies(platform, sent);
       return JSON.stringify({

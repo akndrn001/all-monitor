@@ -1,6 +1,12 @@
 package com.allmonitor.app
 
 import android.content.Context
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.util.Base64
+import android.provider.OpenableColumns
+import android.net.Uri
+import java.io.File
 import android.webkit.WebView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -32,6 +38,8 @@ data class SpaceMessage(
     val status: SpaceStatus = SpaceStatus.DONE
 )
 
+data class SpaceFile(val name: String, val mime: String, val size: Long, val file: File)
+
 /** Ruang diskusi: pesan diketik ke halaman tiap AI di HP, lalu balasannya dibaca kembali. Tanpa server. */
 class AllSpace(
     private val context: Context,
@@ -46,6 +54,14 @@ class AllSpace(
     var excludedIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** File yang menunggu dikirim bersama pesan berikutnya. */
+    val files = mutableStateListOf<SpaceFile>()
+    var notice by mutableStateOf<String?>(null)
+        private set
+    var preparing by mutableStateOf(false)
+        private set
+
+    private val fileDir = File(context.cacheDir, "all_space_files")
     private var session: Job? = null
     private val turns = mutableMapOf<String, Job>()
     private var nextId = 1L
@@ -53,6 +69,7 @@ class AllSpace(
     private val script by lazy { context.assets.open("allspace.js").bufferedReader().use { it.readText() } }
 
     init {
+        fileDir.deleteRecursively()
         runCatching {
             val array = JSONArray(prefs.getString("messages", "[]"))
             for (i in 0 until array.length()) {
@@ -81,17 +98,81 @@ class AllSpace(
         excludedIds = if (accountId in excludedIds) excludedIds - accountId else excludedIds + accountId
     }
 
+    fun addFiles(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        preparing = true
+        notice = null
+        scope.launch {
+            try {
+                for (uri in uris) {
+                    if (files.size >= MAX_FILES) {
+                        notice = "Maksimal $MAX_FILES file per pesan."
+                        break
+                    }
+                    val room = MAX_TOTAL_BYTES - files.sumOf { it.size }
+                    val copied = withContext(Dispatchers.IO) { runCatching { copy(uri, room) }.getOrNull() }
+                    if (copied == null) {
+                        notice = "Ada file yang gagal dibaca atau melebihi total ${MAX_TOTAL_BYTES / 1024 / 1024} MB."
+                    } else {
+                        files.add(copied)
+                    }
+                }
+            } finally {
+                preparing = false
+            }
+        }
+    }
+
+    fun removeFile(item: SpaceFile) {
+        files.remove(item)
+        item.file.delete()
+        notice = null
+    }
+
+    /** Salin ke cache aplikasi; null kalau melebihi [limit] atau tidak bisa dibaca. */
+    private fun copy(uri: Uri, limit: Long): SpaceFile? {
+        val resolver = context.contentResolver
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: "lampiran"
+        val mime = resolver.getType(uri) ?: "application/octet-stream"
+        fileDir.mkdirs()
+        val target = File.createTempFile("lampiran", null, fileDir)
+        var total = 0L
+        val complete = resolver.openInputStream(uri)?.use { input ->
+            target.outputStream().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                while (total <= limit) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    output.write(buffer, 0, count)
+                }
+                total <= limit
+            }
+        } ?: false
+        if (!complete) {
+            target.delete()
+            return null
+        }
+        return SpaceFile(name, mime, total, target)
+    }
+
     /** Kirim pesan pengguna, lalu biarkan para AI saling menanggapi sebanyak [replyRounds] kali. */
     fun send(text: String, members: List<MuseAccount>, replyRounds: Int) {
-        val clean = text.trim()
-        if (clean.isEmpty() || members.isEmpty() || running) return
-        add(null, "Kamu", clean)
+        if ((text.isBlank() && files.isEmpty()) || members.isEmpty() || running || preparing) return
+        val attached = files.toList()
+        files.clear()
+        notice = null
+        val clean = text.trim().ifEmpty { "Tolong lihat lampiran ini." }
+        add(null, "Kamu", if (attached.isEmpty()) clean else "$clean\nLampiran: ${attached.joinToString { it.name }}")
         start {
-            val first = runRound(members) { me ->
+            val first = runRound(members, attached) { me ->
                 val others = members.filter { it.id != me.id }
                 if (others.isEmpty()) clean
                 else "Kamu ikut ruang diskusi bersama ${others.joinToString { it.label }}. Jawab dengan ringkas.\n\nPesan dari pengguna: $clean"
             }
+            attached.forEach { it.file.delete() }
             var latest = first
             repeat(replyRounds) { latest = discuss(members, latest) }
         }
@@ -158,14 +239,18 @@ class AllSpace(
         }
     }
 
-    private suspend fun runRound(members: List<MuseAccount>, prompt: (MuseAccount) -> String): Map<String, String> {
+    private suspend fun runRound(
+        members: List<MuseAccount>,
+        attached: List<SpaceFile> = emptyList(),
+        prompt: (MuseAccount) -> String
+    ): Map<String, String> {
         val results = mutableMapOf<String, String>()
         activeIds = members.map { it.id }.toSet()
         val jobs = members.map { account ->
             val messageId = add(account.id, account.label, "", SpaceStatus.PENDING)
             scope.launch {
                 try {
-                    turn(account, prompt(account), messageId)?.let { results[account.id] = it }
+                    turn(account, prompt(account), attached, messageId)?.let { results[account.id] = it }
                 } catch (e: CancellationException) {
                     update(messageId) { it.copy(status = SpaceStatus.FAILED, text = it.text.ifBlank { "Dihentikan" }) }
                     throw e
@@ -184,7 +269,12 @@ class AllSpace(
         return results
     }
 
-    private suspend fun turn(account: MuseAccount, prompt: String, messageId: Long): String? {
+    private suspend fun turn(
+        account: MuseAccount,
+        prompt: String,
+        attached: List<SpaceFile>,
+        messageId: Long
+    ): String? {
         val webView = webViewFor(account)
         val platform = account.platform.id
 
@@ -202,18 +292,26 @@ class AllSpace(
         val oldCount = before.optInt("count")
         val oldLast = before.optString("last")
 
+        if (attached.isNotEmpty() && !attach(webView, attached)) {
+            return fail(messageId, "Lampiran tidak bisa dipasang di halaman ini. Kirim file langsung dari akunnya.")
+        }
+
         if (call(webView, "fill(${JSONObject.quote(prompt)})")?.optBoolean("ok") != true) {
             return fail(messageId, "Pesan tidak bisa diketik di halaman ini.")
         }
         delay(900)
         call(webView, "submit(false)")
         delay(1800)
-        if (!read(webView, platform, prompt)?.optString("pending").isNullOrBlank()) {
-            call(webView, "submit(true)")
-            delay(1800)
-            if (!read(webView, platform, prompt)?.optString("pending").isNullOrBlank()) {
-                return fail(messageId, "Tombol kirim tidak ditemukan. Kirim manual dari akunnya.")
+        // Selama file masih diunggah, tombol kirim biasanya belum aktif, jadi coba lebih lama
+        val retries = if (attached.isEmpty()) 1 else 30
+        var attempt = 0
+        while (!read(webView, platform, prompt)?.optString("pending").isNullOrBlank()) {
+            if (attempt >= retries) {
+                return fail(messageId, "Pesan belum terkirim. Kirim manual dari akunnya.")
             }
+            call(webView, if (attempt % 2 == 0 && attached.isNotEmpty()) "submit(false)" else "submit(true)")
+            attempt++
+            delay(2000)
         }
 
         var previous = ""
@@ -236,6 +334,28 @@ class AllSpace(
             return previous
         }
         return fail(messageId, "Balasan tidak terbaca. Buka akunnya untuk melihat.")
+    }
+
+    /** File dikirim ke halaman per potongan supaya memori tidak penuh. */
+    private suspend fun attach(webView: WebView, attached: List<SpaceFile>): Boolean {
+        for ((index, item) in attached.withIndex()) {
+            val begin = "begin(${index == 0}, ${JSONObject.quote(item.name)}, ${JSONObject.quote(item.mime)})"
+            if (call(webView, begin)?.optBoolean("ok") != true) return false
+            val sent = item.file.inputStream().use { input ->
+                val buffer = ByteArray(384 * 1024)
+                while (true) {
+                    val count = withContext(Dispatchers.IO) { input.read(buffer) }
+                    if (count < 0) break
+                    val encoded = Base64.encodeToString(buffer, 0, count, Base64.NO_WRAP)
+                    if (call(webView, "chunk('$encoded')")?.optBoolean("ok") != true) return@use false
+                }
+                true
+            }
+            if (!sent) return false
+        }
+        if (call(webView, "attach()")?.optBoolean("ok") != true) return false
+        delay(2500)
+        return true
     }
 
     private suspend fun read(webView: WebView, platform: String, sent: String): JSONObject? =
@@ -284,5 +404,7 @@ class AllSpace(
 
     companion object {
         const val MAX_PARTICIPANTS = 6
+        const val MAX_FILES = 5
+        const val MAX_TOTAL_BYTES = 25L * 1024L * 1024L
     }
 }
