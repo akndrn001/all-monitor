@@ -6,6 +6,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/actions/workflows/build.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/build.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
+  <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-0A55D9?style=flat">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat&logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat&logo=jetpackcompose&logoColor=white">
@@ -84,7 +85,7 @@ Bila belum ada rilis yang tersedia, gunakan tab [Actions](https://github.com/akn
 - **RAM HP:** pemakaian RAM perangkat secara keseluruhan.
 - **Heap aplikasi:** memori heap proses All Monitor, bukan ukuran RAM WebView secara terpisah.
 - **Penyimpanan profil:** perkiraan ukuran data WebView, cache, dan file aplikasi yang dihitung oleh aplikasi.
-- **WebView:** versi komponen Android System WebView, dukungan Multi-Profile, dan jumlah tab yang sedang dimuat.
+- **Tab aktif:** jumlah WebView yang sedang berjalan; Monitor menampilkan jumlahnya terhadap kapasitas 6 tab.
 - **Koneksi:** pemeriksaan endpoint konektivitas <code>google.com/generate_204</code>; hasil latensi bukan pengukuran khusus server Muse.
 
 ### Integrasi Muse
