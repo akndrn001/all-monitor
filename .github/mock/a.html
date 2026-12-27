@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Tiruan A</title>
+<main id=log></main><form onsubmit="return false"><textarea id=t style="width:90%;height:60px"></textarea><button type=button aria-label="Send message" id=s style="width:60px;height:40px">Kirim</button></form>
+<script>
+s.onclick=()=>{const q=t.value;if(!q)return;t.value='';const u=document.createElement('div');u.textContent=q;log.append(u);
+const a=document.createElement('div');a.setAttribute('data-message-author-role','assistant');setTimeout(()=>{log.append(a);
+const w=(q.startsWith('Jawaban peserta')?'Saya setuju dengan peserta lain, tambahannya: uji dulu.':'Halo dari A. Menurut saya jawabannya ya.').split(' ');
+let i=0;const id=setInterval(()=>{a.textContent=w.slice(0,++i).join(' ');if(i>=w.length)clearInterval(id)},300)},1000)}
+</script>
