@@ -42,6 +42,8 @@ import java.net.URLDecoder
 
 class MuseWebViewManager {
     private val platforms = mutableMapOf<String, AiPlatform>()
+    // Token sekali pakai: jembatan JS hanya menerima file dari unduhan yang dimulai aplikasi
+    private val blobTokens: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val cachedWebViews = LinkedHashMap<String, WebView>(4, 0.75f, true)
     private val progressCallbacks = mutableMapOf<String, (Int) -> Unit>()
@@ -184,7 +186,7 @@ class MuseWebViewManager {
                 domStorageEnabled = true
                 databaseEnabled = true
                 cacheMode = WebSettings.LOAD_DEFAULT
-                allowFileAccess = true
+                allowFileAccess = false
                 allowContentAccess = true
                 mediaPlaybackRequiresUserGesture = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -208,8 +210,13 @@ class MuseWebViewManager {
                     if (scheme == "https" || scheme == "http") {
                         return false
                     }
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    // Aplikasi lain hanya dibuka kalau pengguna sendiri yang mengetuk
+                    if (request.isForMainFrame && request.hasGesture() &&
+                        scheme !in setOf("file", "content", "javascript", "data")
+                    ) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        }
                     }
                     return true
                 }
@@ -354,6 +361,10 @@ class MuseWebViewManager {
 
         runCatching {
             val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            if (isApk(fileName, mimeType)) {
+                Toast.makeText(context, APK_BLOCKED, Toast.LENGTH_LONG).show()
+                return
+            }
             val cookie = if (isMultiProfileSupported) {
                 runCatching { ProfileStore.getInstance().getProfile(profileId) }
                     .getOrNull()
@@ -401,6 +412,8 @@ class MuseWebViewManager {
         val qUrl = JSONObject.quote(blobUrl)
         val qName = JSONObject.quote(guessed)
         val qMime = JSONObject.quote(mimeType)
+        val token = java.util.UUID.randomUUID().toString()
+        blobTokens.add(token)
         val script = """
             (async function() {
               try {
@@ -418,6 +431,7 @@ class MuseWebViewManager {
                 reader.onloadend = function() {
                   if (window.MuseContainerBridge && window.MuseContainerBridge.onBlobDownloadData) {
                     window.MuseContainerBridge.onBlobDownloadData(
+                      '$token',
                       String(reader.result || ''),
                       String(preferredName || ''),
                       String(resolvedMime || '')
@@ -467,6 +481,7 @@ class MuseWebViewManager {
                 require(bytes.isNotEmpty()) { "File kosong" }
 
                 val finalName = resolveSafeDownloadFileName(suggestedFileName, mimeType)
+                require(!isApk(finalName, mimeType)) { APK_BLOCKED }
                 saveBytesToDownloads(appContext, finalName, mimeType, bytes)
                 mainHandler.post {
                     Toast.makeText(appContext, "Tersimpan di Download: $finalName", Toast.LENGTH_LONG).show()
@@ -479,6 +494,10 @@ class MuseWebViewManager {
             }
         }.start()
     }
+
+    private fun isApk(fileName: String, mimeType: String): Boolean =
+        fileName.trimEnd('.', ' ').endsWith(".apk", ignoreCase = true) ||
+            mimeType.substringBefore(';').trim().equals("application/vnd.android.package-archive", ignoreCase = true)
 
     private fun resolveSafeDownloadFileName(rawName: String, mimeType: String): String {
         val cleaned = rawName.trim()
@@ -730,7 +749,11 @@ class MuseWebViewManager {
         webView.destroy()
     }
 
-    fun resetOrDeleteProfile(profileId: String) {
+    /**
+     * Tanpa multi-profil semua akun berbagi satu penyimpanan, jadi yang dihapus hanya milik platform ini,
+     * dan tidak ada yang dihapus kalau akun lain di platform yang sama masih memakainya.
+     */
+    fun resetOrDeleteProfile(profileId: String, platform: AiPlatform, sharedWithOtherAccount: Boolean) {
         destroyWebView(profileId, clearCache = true)
 
         if (isMultiProfileSupported) {
@@ -742,12 +765,25 @@ class MuseWebViewManager {
                 profile.webStorage.deleteAllData()
                 runCatching { profileStore.deleteProfile(profileId) }
             }
-        } else {
-            val cookieManager = CookieManager.getInstance()
-            cookieManager.removeAllCookies(null)
-            cookieManager.flush()
-            WebStorage.getInstance().deleteAllData()
+        } else if (!sharedWithOtherAccount) {
+            clearSharedStoreFor(platform)
         }
+    }
+
+    private fun clearSharedStoreFor(platform: AiPlatform) {
+        val cookieManager = CookieManager.getInstance()
+        val host = Uri.parse(platform.url).host.orEmpty()
+        val parts = host.split('.')
+        val domains = (0..parts.size - 2).map { parts.drop(it).joinToString(".") }
+        val names = cookieManager.getCookie(platform.url).orEmpty()
+            .split(';').map { it.substringBefore('=').trim() }.filter { it.isNotEmpty() }
+        names.forEach { name ->
+            val expired = "$name=; Max-Age=0; Path=/; Secure"
+            cookieManager.setCookie(platform.url, expired)
+            domains.forEach { cookieManager.setCookie(platform.url, "$expired; Domain=.$it") }
+        }
+        cookieManager.flush()
+        WebStorage.getInstance().deleteOrigin("https://$host")
     }
 
     fun destroyAll() {
@@ -834,7 +870,8 @@ class MuseWebViewManager {
         }
 
         @JavascriptInterface
-        fun onBlobDownloadData(dataUrl: String, suggestedFileName: String, mimeType: String) {
+        fun onBlobDownloadData(token: String, dataUrl: String, suggestedFileName: String, mimeType: String) {
+            if (!blobTokens.remove(token)) return
             saveDataUrlAsync(
                 appContext = appContext,
                 dataUrl = dataUrl,
@@ -939,6 +976,7 @@ class MuseWebViewManager {
 
     companion object {
         private const val MAX_WARM_WEBVIEWS = 6
+        private const val APK_BLOCKED = "File APK diblokir demi keamanan"
         private const val PREFS_LAST_URLS = "muse_last_urls"
 
         private fun isTransientMuseAuthOrCallbackUrl(url: String): Boolean {
