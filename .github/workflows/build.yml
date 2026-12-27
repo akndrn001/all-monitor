@@ -21,7 +21,7 @@ jobs:
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > release.jks
-          printf 'storeFile=release.jks\\nstorePassword=%s\\nkeyAlias=allmonitor\\nkeyPassword=%s\\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=allmonitor\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
           echo "::notice::Memakai kunci tanda tangan tetap"
       - run: bash ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
       - name: Ukuran APK
