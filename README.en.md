@@ -6,6 +6,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/actions/workflows/build.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/build.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
+  <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-0A55D9?style=flat">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat&logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat&logo=jetpackcompose&logoColor=white">
@@ -84,7 +85,7 @@ When no release is available, use the [Actions tab](https://github.com/akndrn001
 - **Device RAM:** overall device memory usage.
 - **App heap:** the All Monitor process heap, not a separate measurement of WebView RAM.
 - **Profile storage:** an estimated size of WebView data, cache, and application files calculated by the app.
-- **WebView:** Android System WebView version, Multi-Profile support, and the number of loaded tabs.
+- **Active tabs:** the number of running WebViews; Monitor displays the count against a 6-tab capacity.
 - **Connectivity:** checks <code>google.com/generate_204</code>; the reported latency is not a Muse-server-specific measurement.
 
 ### Muse integration
