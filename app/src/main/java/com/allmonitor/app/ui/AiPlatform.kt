@@ -28,11 +28,11 @@ enum class AiPlatform(
     MUSE("muse", "Muse", "Mu", "https://muse.ai", listOf("muse.ai")),
     CLAUDE("claude", "Claude", "Cl", "https://claude.ai", listOf("claude.ai")),
     GEMINI("gemini", "Gemini", "Ge", "https://gemini.google.com/app", listOf("gemini.google.com")),
-    CHATGPT("chatgpt", "ChatGPT", "GP", "http://10.0.2.2:8000/a.html", listOf("chatgpt.com")),
+    CHATGPT("chatgpt", "ChatGPT", "GP", "https://chatgpt.com", listOf("chatgpt.com")),
     DOLA("dola", "Dola", "Do", "https://www.dola.com/chat/", listOf("dola.com")),
     FLOW("flow", "Flow", "Fl", "https://labs.google/fx/tools/flow", listOf("labs.google")),
     GROK("grok", "Grok", "Gk", "https://grok.com", listOf("grok.com")),
-    DEEPSEEK("deepseek", "DeepSeek", "DS", "http://10.0.2.2:8000/b.html", listOf("chat.deepseek.com")),
+    DEEPSEEK("deepseek", "DeepSeek", "DS", "https://chat.deepseek.com", listOf("chat.deepseek.com")),
     PERPLEXITY("perplexity", "Perplexity", "Px", "https://www.perplexity.ai", listOf("perplexity.ai"));
 
     /** Cocokkan host persis atau subdomainnya, bukan sekadar "mengandung teks". */

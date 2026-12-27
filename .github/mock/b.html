@@ -1,8 +1,0 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Tiruan B</title>
-<main id=log></main><div><div id=t contenteditable=true style="width:90%;min-height:50px;border:1px solid #000"></div></div>
-<script>
-let got=[];t.addEventListener("paste",e=>{if(e.clipboardData.files.length){e.preventDefault();got=[...e.clipboardData.files].map(x=>x.name+" "+x.size+" byte")}});
-t.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const q=t.innerText.trim();if(!q)return;t.textContent='';
-const u=document.createElement('div');u.textContent=q;log.append(u);
-setTimeout(()=>{const a=document.createElement('div');a.className='ds-markdown';a.textContent=q.startsWith('Jawaban peserta')?'B menanggapi: kurang setuju, perlu data.':got.length?'B menerima '+got.join(', '):'Ini jawaban B.';log.append(a)},1500)})
-</script>
