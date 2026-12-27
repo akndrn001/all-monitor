@@ -137,7 +137,7 @@ class AllSpace(
         } ?: "lampiran"
         val mime = resolver.getType(uri) ?: "application/octet-stream"
         fileDir.mkdirs()
-        val target = File.createTempFile("f", null, fileDir)
+        val target = File.createTempFile("lampiran", null, fileDir)
         var total = 0L
         val complete = resolver.openInputStream(uri)?.use { input ->
             target.outputStream().use { output ->
