@@ -9,6 +9,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Kunci tetap belum diisi, memakai kunci debug"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=allmonitor\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          echo "::notice::Memakai kunci tanda tangan tetap"
       - run: bash ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
       - name: Ukuran APK
         run: for f in app/build/outputs/apk/release/*.apk; do echo "::notice::Ukuran APK $(stat -c %s "$f") byte"; done
