@@ -32,7 +32,9 @@ object LinkReader {
 
     suspend fun read(url: String): LinkInfo? = withContext(Dispatchers.IO) {
         val source = sourceOf(url) ?: return@withContext null
-        val encoded = URLEncoder.encode(url, "UTF-8")
+        // Link "bagikan" TikTok (vm./vt.) harus diteruskan dulu ke alamat videonya
+        val full = if (source == "TikTok" && isShort(url)) resolve(url) else url
+        val encoded = URLEncoder.encode(full, "UTF-8")
         val embed = when (source) {
             "YouTube" -> "https://www.youtube.com/oembed?format=json&url=$encoded"
             "TikTok" -> "https://www.tiktok.com/oembed?url=$encoded"
@@ -47,6 +49,24 @@ object LinkReader {
         if (title.isBlank() && (source != "Instagram" || description.isBlank())) null
         else LinkInfo(url, source, title.take(300), author.take(120), description.take(700))
     }
+
+    private fun isShort(url: String): Boolean {
+        val parsed = URL(url)
+        return parsed.host.startsWith("vm.") || parsed.host.startsWith("vt.") || parsed.path.startsWith("/t/")
+    }
+
+    private fun resolve(url: String): String = runCatching {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 7000
+        connection.readTimeout = 7000
+        connection.setRequestProperty("User-Agent", "AllMonitor/1.3 (Android)")
+        try {
+            connection.responseCode
+            connection.url.toString().substringBefore('?')
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrDefault(url)
 
     fun meta(page: String?, property: String): String {
         if (page == null) return ""

@@ -766,7 +766,9 @@ class MainActivity : ComponentActivity() {
                 true -> quotaStatus[account.id] = "Berhasil dibaca dari muse.ai"
                 false -> webView.evaluateJavascript("window.__museSyncReason || ''") { raw ->
                     val reason = raw.trim('"').ifBlank { "data tidak ditemukan" }
-                    quotaStatus[account.id] =
+                    quotaStatus[account.id] = if ("401" in reason || "403" in reason) {
+                        "Gagal: belum login. Buka akun Muse, login, lalu tekan Sinkron lagi."
+                    } else
                         "Gagal: $reason. Buka akun Muse, masuk ke halaman Usage, lalu tekan Sinkron lagi."
                 }
                 null -> quotaStatus[account.id] = "Gagal: muse.ai tidak merespons. Coba lagi."
