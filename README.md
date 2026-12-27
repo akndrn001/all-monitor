@@ -24,6 +24,10 @@ Flow tidak ikut karena bukan asisten obrolan.
 Bisa melampirkan foto, video, audio, atau dokumen (maksimal 5 file, total 25 MB). Jenis file yang diterima
 tergantung tiap layanan AI.
 
+## Link YouTube, TikTok, Instagram
+Di All Space, aplikasi membaca judul, pembuat, dan deskripsi publik dari link lalu menyertakannya ke AI.
+Isi video tidak ditonton. Instagram sering menutup aksesnya.
+
 ## Batasan login
 Google tidak mengizinkan login akun Google di dalam WebView. Gemini, Flow, dan tombol
 "Lanjutkan dengan Google" di situs lain kemungkinan ditolak. Pakai login email jika tersedia.

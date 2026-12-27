@@ -148,6 +148,7 @@ fun AccountSwitcherScreen(
     onDeleteAccount: (MuseAccount) -> Unit,
     onSetEnabled: (MuseAccount, Boolean) -> Unit,
     onCloseAllWarmTabs: () -> Unit,
+    quotaStatus: Map<String, String>,
     onSyncAccountQuota: (MuseAccount) -> Unit,
     installedVersion: String = "1.3.3",
     availableUpdate: AppUpdateInfo? = null,
@@ -214,6 +215,7 @@ fun AccountSwitcherScreen(
                         onAddAccountClick = onAddAccountClick,
                         onOpenAccount = onOpenAccount,
                         onSetEnabled = onSetEnabled,
+                        quotaStatus = quotaStatus,
                         onSyncAccountQuota = onSyncAccountQuota,
                         onCloseAllWarmTabs = onCloseAllWarmTabs
                     )

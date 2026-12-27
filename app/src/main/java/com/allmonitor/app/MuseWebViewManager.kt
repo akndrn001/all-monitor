@@ -34,6 +34,7 @@ import androidx.webkit.WebViewFeature
 import com.allmonitor.app.ui.AiPlatform
 import com.allmonitor.app.ui.MuseAccount
 import com.allmonitor.app.ui.MuseUsageQuota
+import com.allmonitor.app.ui.PlatformIcons
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -242,6 +243,19 @@ class MuseWebViewManager {
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     progressCallbacks[account.id]?.invoke(newProgress)
+                }
+
+                // Ikon hanya diambil kalau halaman memang milik platformnya (bukan halaman login pihak lain)
+                override fun onReceivedIcon(view: WebView?, icon: android.graphics.Bitmap?) {
+                    if (icon != null && account.platform.matches(view?.url.orEmpty())) {
+                        PlatformIcons.offer(account.platform, icon)
+                    }
+                }
+
+                override fun onReceivedTouchIconUrl(view: WebView?, url: String?, precomposed: Boolean) {
+                    if (url != null && account.platform.matches(view?.url.orEmpty())) {
+                        PlatformIcons.offerFromUrl(account.platform, url)
+                    }
                 }
 
                 override fun onCloseWindow(window: WebView?) {
@@ -1160,7 +1174,7 @@ class MuseWebViewManager {
                 var body = document.body;
                 if (!body) return null;
                 var rawText = body.innerText || '';
-                if (!rawText || (rawText.indexOf('% used') === -1 && rawText.indexOf('Weekly limit') === -1)) {
+                if (!rawText || (!/%\s*(used|terpakai|digunakan)|weekly limit|batas mingguan/i.test(rawText))) {
                   return null;
                 }
 
@@ -1196,7 +1210,7 @@ class MuseWebViewManager {
                 var weeklyText = weeklyLines.join('\n');
                 var addText = addLines.join('\n');
 
-                var weeklyPctMatch = weeklyText.match(/(\d{1,3})\s*%\s*used/i);
+                var weeklyPctMatch = weeklyText.match(/(\d{1,3})\s*%\s*(?:used|terpakai|digunakan)/i);
                 var weeklyResetMatch = weeklyText.match(/weekly\s+limit\s+resets?(?:\s+on)?\s+([^\n]+)/i);
                 var planName = '';
                 for (var p = 0; p < weeklyLines.length; p++) {
@@ -1208,7 +1222,7 @@ class MuseWebViewManager {
                   }
                 }
 
-                var addPctMatch = addText.match(/(\d{1,3})\s*%\s*used(?:\s*\(([^)]+)\))?/i);
+                var addPctMatch = addText.match(/(\d{1,3})\s*%\s*(?:used|terpakai|digunakan)(?:\s*\(([^)]+)\))?/i);
                 var addLeftMatch = addText.match(/\(([^)]*(?:left|tokens)[^)]*)\)/i);
                 var addPermanent = /never\s+expires/i.test(addText);
 
@@ -1278,7 +1292,9 @@ class MuseWebViewManager {
                       },
                       body: JSON.stringify([{ includeAgreement: false }])
                     });
+                    window.__museSyncReason = res ? 'server menjawab ' + res.status : 'tidak ada jawaban server';
                     if (res && res.ok) {
+                      window.__museSyncReason = 'data kuota tidak ada di jawaban server';
                       var txt = await res.text();
                       var parsed = parseRscText(txt);
                       if (parsed) {
@@ -1287,6 +1303,7 @@ class MuseWebViewManager {
                     }
                   }
                 } catch (e) {
+                  window.__museSyncReason = 'permintaan gagal';
                 } finally {
                   window.__museQuotaFetching = false;
                 }
