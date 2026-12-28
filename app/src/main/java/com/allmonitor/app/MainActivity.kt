@@ -237,6 +237,7 @@ class MainActivity : ComponentActivity() {
                         selectedFilter = selectedFilter,
                         telemetry = telemetry,
                         warmAccountIds = warmAccountIds,
+                        runningLimit = webViewManager.warmLimit,
                         cookieAccountIds = cookieAccountIds,
                         onHomeTabSelected = { selectedHomeTab = it },
                         onFilterSelected = { selectedFilter = it },

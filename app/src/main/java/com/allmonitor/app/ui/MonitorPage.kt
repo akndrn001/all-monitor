@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-private const val MAX_RUNNING = 6
 
 @Composable
 fun MonitorPage(
@@ -34,6 +33,7 @@ fun MonitorPage(
     warmAccountIds: Set<String>,
     onRefreshTelemetry: () -> Unit,
     onAddAccountClick: () -> Unit,
+    runningLimit: Int,
     onOpenAccount: (MuseAccount) -> Unit,
     onSetEnabled: (MuseAccount, Boolean) -> Unit,
     quotaStatus: Map<String, String>,
@@ -54,7 +54,7 @@ fun MonitorPage(
             item(key = "summary") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile("Akun menyala", "$on/${accounts.size}", Modifier.weight(1f))
-                    StatTile("Berjalan", "$running/$MAX_RUNNING", Modifier.weight(1f))
+                    StatTile("Berjalan", "$running/$runningLimit", Modifier.weight(1f))
                     StatTile(
                         "Internet",
                         when {
