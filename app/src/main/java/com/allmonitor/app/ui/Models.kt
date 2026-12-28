@@ -16,9 +16,8 @@ enum class AccountFilter(val label: String) {
 }
 
 enum class HomeTab(val label: String) {
-    ACCOUNTS("Akun"),
+    ACCOUNTS("Beranda"),
     MONITOR("Monitor"),
-    GROUP_ROOM("All Space"),
     SETTINGS("Pengaturan")
 }
 

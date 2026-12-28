@@ -45,7 +45,6 @@ import com.allmonitor.app.ui.AiPlatform
 import com.allmonitor.app.ui.ThemeState
 import com.allmonitor.app.ui.CardSoundEffects
 import com.allmonitor.app.ui.DailyActivityPoint
-import com.allmonitor.app.ui.AllSpacePage
 import com.allmonitor.app.ui.HomeTab
 import com.allmonitor.app.ui.HomeTelemetry
 import com.allmonitor.app.ui.MuseAccount
@@ -62,7 +61,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var accountRepository: AccountRepository
     private lateinit var telemetryCollector: TelemetryCollector
     private lateinit var backgroundWebViewHost: FrameLayout
-    private lateinit var allSpace: AllSpace
     private val quotaStatus = mutableStateMapOf<String, String>()
     private val quotaWaits = mutableMapOf<String, CompletableDeferred<Boolean>>()
     private val webViewManager = MuseWebViewManager()
@@ -148,12 +146,11 @@ class MainActivity : ComponentActivity() {
             descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
         }
         PlatformIcons.init(applicationContext)
-        allSpace = AllSpace(this, lifecycleScope, ::prepareAccountWebViewForSpace)
+        removeAllSpaceData()
         webViewManager.configureMemory(this)
         webViewManager.protectedIds = {
             buildSet {
                 activeAccountId?.let { add(it) }
-                addAll(allSpace.activeIds)
                 addAll(quotaWaits.keys)
             }
         }
@@ -218,14 +215,6 @@ class MainActivity : ComponentActivity() {
                             selectedHomeTab != HomeTab.ACCOUNTS -> {
                                 selectedHomeTab = HomeTab.ACCOUNTS
                             }
-                            allSpace.running -> {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Berjalan di latar agar balasan tetap masuk",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                moveTaskToBack(true)
-                            }
                             else -> {
                                 val now = SystemClock.elapsedRealtime()
                                 if (now - lastHomeBackPressedMs <= 2000L) {
@@ -244,14 +233,6 @@ class MainActivity : ComponentActivity() {
 
                     AccountSwitcherScreen(
                         accounts = accounts,
-                        groupRoomContent = {
-                            AllSpacePage(
-                                space = allSpace,
-                                accounts = accounts,
-                                onOpenAccount = ::openAccount,
-                                onAddAccountClick = { showAddSheet = true }
-                            )
-                        },
                         selectedHomeTab = selectedHomeTab,
                         selectedFilter = selectedFilter,
                         telemetry = telemetry,
@@ -352,7 +333,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onIncomingMessage = { _ ->
                                     val isForegroundAccount = activeAccountId == account.id
-                                    if (!isForegroundAccount && account.id !in allSpace.activeIds) {
+                                    if (!isForegroundAccount) {
                                         // Show in-app message icon badge only (no OS status-bar notification)
                                         updateAccountField(account.id) { it.copy(unreadCount = it.unreadCount + 1) }
                                     }
@@ -391,10 +372,6 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onBackToAccounts = { returnToHome() },
-                        onOpenGroupRoom = {
-                            selectedHomeTab = HomeTab.GROUP_ROOM
-                            returnToHome()
-                        },
                         onSwitchAccount = { nextAccount -> openAccount(nextAccount) },
                         onSyncUsage = { webView ->
                             webViewManager.scanUsageNow(webView)
@@ -420,9 +397,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val currentId = activeAccountId
         webViewManager.resumeAllWarmWebViews()
-        if (allSpace.activeIds.isNotEmpty()) {
-            webViewManager.nudgeWarmWebViews(allSpace.activeIds)
-        }
         if (currentId != null) {
             if (sessionStartElapsedMs == 0L) {
                 sessionStartElapsedMs = SystemClock.elapsedRealtime()
@@ -451,12 +425,11 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         flushActiveSessionDuration()
         webViewManager.flushAllCookies()
-        // AI yang sedang menjawab di All Space tetap jalan saat aplikasi diminimalkan
-        webViewManager.pauseAllWebViews(exceptIds = allSpace.activeIds)
+        webViewManager.pauseAllWebViews()
         super.onPause()
     }
 
-    private fun prepareAccountWebViewForSpace(account: MuseAccount): android.webkit.WebView {
+    private fun prepareBackgroundWebView(account: MuseAccount): android.webkit.WebView {
         webViewManager.setAccountEventCallbacks(
             accountId = account.id,
             onIdentityDetected = { name ->
@@ -472,7 +445,7 @@ class MainActivity : ComponentActivity() {
                 }
             },
             onIncomingMessage = { _ ->
-                if (activeAccountId != account.id && account.id !in allSpace.activeIds) {
+                if (activeAccountId != account.id) {
                     updateAccountField(account.id) { it.copy(unreadCount = it.unreadCount + 1) }
                 }
             },
@@ -568,6 +541,12 @@ class MainActivity : ComponentActivity() {
     }
 
     @Suppress("DEPRECATION")
+    // Sisa data fitur All Space dari versi sebelumnya dibersihkan sekali
+    private fun removeAllSpaceData() {
+        getSharedPreferences("all_space", MODE_PRIVATE).edit().clear().apply()
+        java.io.File(cacheDir, "all_space_files").deleteRecursively()
+    }
+
     private fun configureSystemBars(isHome: Boolean, homeTab: HomeTab = HomeTab.ACCOUNTS) {
         val dark = ThemeState.dark
         val status: Int
@@ -682,7 +661,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun resetAccountSession(account: MuseAccount) {
-        allSpace.drop(account.id)
         if (activeAccountId == account.id) {
             flushActiveSessionDuration()
             activeAccountId = null
@@ -748,7 +726,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deleteAccount(account: MuseAccount) {
-        allSpace.drop(account.id)
         if (activeAccountId == account.id) {
             sessionStartElapsedMs = 0L
             activeAccountId = null
@@ -778,7 +755,7 @@ class MainActivity : ComponentActivity() {
         quotaWaits[account.id] = result
         quotaStatus[account.id] = "Menyinkron…"
         lifecycleScope.launch {
-            val webView = prepareAccountWebViewForSpace(account)
+            val webView = prepareBackgroundWebView(account)
             var onMuse = false
             for (attempt in 0 until 30) {
                 delay(1000)
@@ -810,7 +787,6 @@ class MainActivity : ComponentActivity() {
 
     private fun setAccountEnabled(account: MuseAccount, enabled: Boolean) {
         if (!enabled) {
-            allSpace.drop(account.id)
             webViewManager.destroyWebView(account.id, clearCache = false)
         }
         updateAccountField(account.id) { it.copy(enabled = enabled) }
@@ -819,7 +795,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun closeAllWarmTabs() {
-        allSpace.stop()
         webViewManager.destroyAll()
         warmAccountIds = webViewManager.warmAccountIds
         refreshTelemetry(probeNetwork = false, checkCookies = false)

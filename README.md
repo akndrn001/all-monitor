@@ -21,7 +21,7 @@
 </p>
 
 <p><strong>Semua akun AI dalam satu aplikasi Android.</strong><br>
-Kelola banyak akun, pindah dengan geser, pantau penggunaan perangkat, dan ajak AI berdiskusi di All Space.</p>
+Kelola banyak akun, pindah dengan geser, dan pantau penggunaan perangkat.</p>
 
 <p>
   <a href="#coba-sekarang">Mulai cepat</a> ·
@@ -51,8 +51,7 @@ All Monitor adalah aplikasi Android berbasis Kotlin dan Jetpack Compose untuk me
 
 | Bagian | Kegunaan |
 | --- | --- |
-| **Akun** | Menambahkan beberapa akun AI, memberi nama, mengganti avatar, berpindah dengan geser, serta mengaktifkan atau menonaktifkan akun. |
-| **All Space** | Mengirim satu pesan ke beberapa AI yang dipilih dan menampilkan balasan mereka dalam satu ruang diskusi. |
+| **Beranda** | Menambahkan beberapa akun AI, memberi nama, mengganti avatar, berpindah dengan geser, serta mengaktifkan atau menonaktifkan akun. |
 | **Monitor** | Melihat penggunaan RAM perangkat, heap aplikasi, penyimpanan profil WebView, tab aktif, serta latensi pemeriksaan koneksi. |
 | **Muse** | Membaca informasi kuota Weekly dan Additional dari halaman Muse ketika akun sudah login dan data dapat dikenali. |
 | **Pengaturan** | Mengubah tema, efek suara kartu, pemantauan pesan latar, dan mengelola tab WebView yang sedang aktif. |
@@ -76,20 +75,12 @@ Bila belum ada rilis yang tersedia, gunakan tab [Actions](https://github.com/akn
 - Saklar **on/off** menghentikan WebView akun tanpa menghapus profil. Data login tetap disimpan selama sesi tidak direset atau dihapus.
 - Profil akun dan metadata disimpan secara lokal di penyimpanan aplikasi.
 
-### All Space
-
-- Mengirim pesan ke beberapa akun AI yang aktif dalam satu ruang diskusi.
-- Maksimal **6 peserta AI** dalam satu sesi.
-- Peserta dapat membaca jawaban peserta lain dan menanggapi dalam putaran diskusi berikutnya.
-- Lampiran mendukung foto, video, audio, dan dokumen: maksimal **5 file** dengan total **25 MB** per pesan.
-- Informasi publik dari link YouTube, TikTok, atau Instagram dapat dibaca sebagai konteks. Aplikasi mengambil metadata halaman yang tersedia, bukan menonton atau mengunduh isi videonya.
-
 ### Monitoring perangkat
 
 - **RAM HP:** pemakaian RAM perangkat secara keseluruhan.
 - **Heap aplikasi:** memori heap proses All Monitor, bukan ukuran RAM WebView secara terpisah.
 - **Penyimpanan profil:** perkiraan ukuran data WebView, cache, dan file aplikasi yang dihitung oleh aplikasi.
-- **Tab aktif:** jumlah WebView yang sedang berjalan; Monitor menampilkan jumlahnya terhadap kapasitas 6 tab.
+- **Tab aktif:** jumlah WebView yang sedang berjalan; batasnya menyesuaikan RAM HP (2, 3, atau 5 halaman).
 - **Koneksi:** pemeriksaan endpoint konektivitas <code>google.com/generate_204</code>; hasil latensi bukan pengukuran khusus server Muse.
 
 ### Integrasi Muse
@@ -109,29 +100,25 @@ Bila belum ada rilis yang tersedia, gunakan tab [Actions](https://github.com/akn
 
 <pre><code>All Monitor (Android)
 ├── Jetpack Compose
-│   ├── Accounts
+│   ├── Home
 │   ├── Monitor
-│   ├── All Space
 │   └── Settings
 ├── AccountRepository
 │   └── Metadata profil dan preferensi lokal
 ├── MuseWebViewManager
 │   └── Sesi WebView dan profil browser
-├── AllSpace
-│   └── Otomatisasi interaksi pada halaman AI
 └── TelemetryCollector
     └── RAM, heap, storage, WebView, konektivitas</code></pre>
 
 - **Antarmuka:** Jetpack Compose dan Material 3.
 - **Sesi web:** Android WebView dengan AndroidX WebKit. Profil terisolasi digunakan jika perangkat mendukung <code>MULTI_PROFILE</code>.
 - **Penyimpanan:** SharedPreferences dan direktori privat aplikasi; data sesi web dikelola oleh WebView.
-- **All Space:** interaksi dilakukan pada halaman AI yang dibuka di perangkat. Pesan diteruskan langsung ke layanan AI terkait, bukan melalui server All Monitor.
 
 ## Cara pakai
 
 ### 1. Tambahkan akun
 
-1. Tekan tombol tambah pada halaman Akun.
+1. Tekan tombol tambah pada halaman Beranda.
 2. Pilih salah satu dari 13 platform AI.
 3. Masukkan nama profil dan pilih tampilan avatar.
 4. Tekan tombol untuk membuka halaman login, kemudian masuk menggunakan metode login yang didukung situs tersebut.
@@ -145,17 +132,7 @@ Bila belum ada rilis yang tersedia, gunakan tab [Actions](https://github.com/akn
 
 **Catatan:** mengatur ulang sesi akan menghapus data login profil dan mengharuskan login ulang. Menghapus profil juga menghapus data sesi terkait dari perangkat.
 
-### 3. Gunakan All Space
-
-1. Aktifkan akun yang ingin diikutsertakan.
-2. Buka tab **All Space**.
-3. Pilih peserta yang tersedia dan tulis pesan.
-4. Tambahkan lampiran bila diperlukan, lalu kirim.
-5. Baca jawaban peserta dan lanjutkan putaran diskusi bila tersedia.
-
-All Space hanya memasukkan akun yang aktif dan bukan Flow. Keberhasilan interaksi bergantung pada struktur halaman, status login, dan perubahan situs masing-masing penyedia.
-
-### 4. Pantau perangkat
+### 3. Pantau perangkat
 
 Buka tab **Monitor** untuk melihat RAM, heap aplikasi, penyimpanan WebView, jumlah akun aktif, serta status pemeriksaan koneksi. Gunakan tombol penyegaran untuk mengambil snapshot terbaru.
 
@@ -166,21 +143,14 @@ Buka tab **Monitor** untuk melihat RAM, heap aplikasi, penyimpanan WebView, juml
 | Android di bawah 8.0 | Tidak didukung oleh konfigurasi aplikasi saat ini. |
 | WebView tidak mendukung Multi-Profile | Isolasi cookie/sesi antar akun tidak dapat dijamin. |
 | Login Google di WebView | Dapat ditolak oleh kebijakan Google. Gunakan metode login lain yang disediakan layanan. |
-| Perubahan UI situs AI | Selektor dan otomatisasi All Space dapat berhenti bekerja sampai disesuaikan. |
 | Pembatasan layanan AI | Beberapa penyedia dapat membatasi otomasi atau penggunaan akun melalui WebView. |
-| Flow | Dapat dibuka sebagai akun, tetapi tidak disertakan sebagai peserta All Space. |
 | Pembacaan kuota Muse | Dapat gagal jika halaman, endpoint, atau format data Muse berubah. |
-
-> [!WARNING]
-> All Space mengotomatisasi interaksi pada halaman web penyedia AI. Sebagian layanan mungkin membatasi otomasi dalam ketentuan mereka. Gunakan secara bertanggung jawab dan periksa ketentuan masing-masing layanan. Proyek ini tidak menjamin kompatibilitas permanen terhadap perubahan situs pihak ketiga.
 
 ## Privasi dan keamanan
 
 - **Tidak ada backend proyek:** aplikasi tidak mengirim pesan melalui server milik All Monitor.
 - **Sesi di perangkat:** cookie, profil browser, cache, dan metadata akun dikelola dalam penyimpanan privat aplikasi Android.
-- **Tujuan pesan:** pesan dan lampiran yang dikirim melalui All Space diteruskan ke situs AI yang dipilih, sesuai akun yang sedang digunakan.
-- **Metadata link:** fitur pembaca link mengambil informasi publik yang tersedia, seperti judul, pembuat, dan deskripsi; bukan isi video.
-- **Izin Android:** aplikasi menggunakan akses internet, notifikasi, dan FileProvider untuk kebutuhan lampiran serta instalasi pembaruan.
+- **Izin Android:** aplikasi menggunakan akses internet, notifikasi, dan FileProvider untuk instalasi pembaruan.
 - **Kredensial build:** jangan commit keystore, password, token, atau file rahasia ke repository. Gunakan GitHub Actions Secrets untuk kunci rilis.
 
 Jangan memasukkan informasi rahasia ke layanan AI kecuali kamu memahami kebijakan privasi dan pengelolaan data penyedia tersebut.
@@ -253,14 +223,11 @@ Tanpa properti tersebut, pemeriksaan update dari dalam aplikasi tidak memiliki r
 │       └── build.yml
 ├── app/
 │   ├── src/main/
-│   │   ├── assets/
-│   │   │   └── allspace.js
 │   │   ├── java/com/allmonitor/app/
 │   │   │   ├── ui/
 │   │   │   ├── AccountRepository.kt
-│   │   │   ├── AllSpace.kt
+│   │   │   ├── DownloadNames.kt
 │   │   │   ├── GitHubUpdateManager.kt
-│   │   │   ├── LinkReader.kt
 │   │   │   ├── MainActivity.kt
 │   │   │   ├── MuseWebViewManager.kt
 │   │   │   └── TelemetryCollector.kt
