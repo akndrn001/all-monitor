@@ -50,7 +50,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.MarkChatUnread
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.NorthEast
@@ -130,7 +129,6 @@ private fun cardGradientColors(accentId: String): Pair<Color, Color> = when (Acc
 @Composable
 fun AccountSwitcherScreen(
     accounts: List<MuseAccount>,
-    groupRoomContent: @Composable () -> Unit,
     selectedHomeTab: HomeTab,
     selectedFilter: AccountFilter,
     telemetry: HomeTelemetry,
@@ -220,8 +218,6 @@ fun AccountSwitcherScreen(
                         onCloseAllWarmTabs = onCloseAllWarmTabs
                     )
 
-                    HomeTab.GROUP_ROOM -> groupRoomContent()
-
                     HomeTab.SETTINGS -> SettingsPage(
                         installedVersion = installedVersion,
                         availableUpdate = availableUpdate,
@@ -246,7 +242,6 @@ fun AccountSwitcherScreen(
                 totalUnread = totalUnread,
                 hasUpdateAvailable = availableUpdate != null,
                 onTabSelected = onHomeTabSelected,
-                onAddClick = onAddAccountClick,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -1456,7 +1451,6 @@ private fun EditorialBottomNavBar(
     totalUnread: Int,
     hasUpdateAvailable: Boolean,
     onTabSelected: (HomeTab) -> Unit,
-    onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -1471,12 +1465,12 @@ private fun EditorialBottomNavBar(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             BottomNavIconItem(
                 icon = Icons.Rounded.Home,
-                label = "Akun",
+                label = "Beranda",
                 selected = selectedTab == HomeTab.ACCOUNTS,
                 badgeCount = totalUnread,
                 onClick = { onTabSelected(HomeTab.ACCOUNTS) }
@@ -1488,29 +1482,6 @@ private fun EditorialBottomNavBar(
                 onClick = { onTabSelected(HomeTab.MONITOR) }
             )
 
-            Surface(
-                onClick = onAddClick,
-                shape = CircleShape,
-                color = MuseColors.Accent,
-                modifier = Modifier
-                    .size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Tambah Akun",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            BottomNavIconItem(
-                icon = Icons.Rounded.Groups,
-                label = "All Space",
-                selected = selectedTab == HomeTab.GROUP_ROOM,
-                onClick = { onTabSelected(HomeTab.GROUP_ROOM) }
-            )
             BottomNavIconItem(
                 icon = Icons.Rounded.Settings,
                 label = "Pengaturan",

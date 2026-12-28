@@ -21,7 +21,7 @@
 </p>
 
 <p><strong>All your AI accounts in one Android app.</strong><br>
-Manage multiple accounts, swipe between them, monitor device usage, and let AIs discuss in All Space.</p>
+Manage multiple accounts, swipe between them, and monitor device usage.</p>
 
 <p>
   <a href="#quick-start">Quick start</a> ·
@@ -51,8 +51,7 @@ All Monitor is an Android application built with Kotlin and Jetpack Compose for 
 
 | Area | Purpose |
 | --- | --- |
-| **Accounts** | Add AI accounts, name profiles, change avatars, swipe between them, and enable or disable accounts. |
-| **All Space** | Send one message to selected AI accounts and view their responses in a shared discussion room. |
+| **Home** | Add AI accounts, name profiles, change avatars, swipe between them, and enable or disable accounts. |
 | **Monitor** | Inspect device RAM, app heap, WebView profile storage, active tabs, and connection-check latency. |
 | **Muse** | Read Weekly and Additional quota information from Muse when the account is signed in and the data can be recognized. |
 | **Settings** | Change the theme, card sound effects, background message monitoring, and manage active WebView tabs. |
@@ -75,14 +74,6 @@ When no release is available, use the [Actions tab](https://github.com/akndrn001
 - Swipe account cards to switch profiles or open a card to continue its WebView session.
 - The **on/off** switch stops an account's WebView without deleting its profile. Login data remains stored unless the session is reset or the profile is deleted.
 - Account profiles and metadata are stored locally in the app's private storage.
-
-### All Space
-
-- Send a message to multiple enabled AI accounts in one discussion room.
-- Up to **6 AI participants** per session.
-- Participants can read other participants' replies and respond in subsequent discussion rounds.
-- Attach photos, videos, audio, and documents: up to **5 files** and **25 MB** in total per message.
-- Public information from YouTube, TikTok, or Instagram links can be read as context. The app retrieves available page metadata, not the video itself.
 
 ### Device monitoring
 
@@ -109,29 +100,25 @@ When no release is available, use the [Actions tab](https://github.com/akndrn001
 
 <pre><code>All Monitor (Android)
 ├── Jetpack Compose
-│   ├── Accounts
+│   ├── Home
 │   ├── Monitor
-│   ├── All Space
 │   └── Settings
 ├── AccountRepository
 │   └── Local profile metadata and preferences
 ├── MuseWebViewManager
 │   └── WebView sessions and browser profiles
-├── AllSpace
-│   └── Automated interaction with AI web pages
 └── TelemetryCollector
     └── RAM, heap, storage, WebView, connectivity</code></pre>
 
 - **UI:** Jetpack Compose and Material 3.
 - **Web sessions:** Android WebView with AndroidX WebKit. Isolated profiles are used when the device supports <code>MULTI_PROFILE</code>.
 - **Storage:** SharedPreferences and the app's private directories; web session data is managed by WebView.
-- **All Space:** interactions happen on AI pages opened on the device. Messages are sent directly to the relevant AI services, not through an All Monitor server.
 
 ## Usage
 
 ### 1. Add an account
 
-1. Tap the add button on the Accounts page.
+1. Tap the add button on the Home page.
 2. Choose one of the 13 AI platforms.
 3. Enter a profile name and choose an avatar style.
 4. Open the login page and sign in using a method supported by that website.
@@ -145,17 +132,7 @@ When no release is available, use the [Actions tab](https://github.com/akndrn001
 
 **Note:** resetting a session removes that profile's login data and requires signing in again. Deleting a profile also removes its related session data from the device.
 
-### 3. Use All Space
-
-1. Enable the accounts you want to include.
-2. Open the **All Space** tab.
-3. Choose the available participants and write a message.
-4. Add attachments when needed, then send.
-5. Read the participants' replies and continue the discussion round when available.
-
-All Space only includes enabled accounts other than Flow. Successful interaction depends on each website's page structure, login state, and future site changes.
-
-### 4. Monitor the device
+### 3. Monitor the device
 
 Open the **Monitor** tab to view RAM, app heap, WebView storage, active account count, and connection-check status. Use the refresh control to collect a new snapshot.
 
@@ -166,21 +143,14 @@ Open the **Monitor** tab to view RAM, app heap, WebView storage, active account 
 | Android below 8.0 | Not supported by the current app configuration. |
 | WebView does not support Multi-Profile | Cookie/session isolation between accounts cannot be guaranteed. |
 | Google sign-in inside WebView | May be rejected by Google policy. Use another sign-in method offered by the service. |
-| AI website UI changes | All Space selectors and automation may stop working until updated. |
 | AI service restrictions | Some providers may restrict automation or account use through WebView. |
-| Flow | Can be opened as an account, but is not included as an All Space participant. |
 | Muse quota parsing | May fail if Muse changes its page, endpoint, or data format. |
-
-> [!WARNING]
-> All Space automates interactions with AI providers' web pages. Some services may restrict automation under their terms. Use it responsibly and review each provider's terms. This project cannot guarantee permanent compatibility with third-party websites.
 
 ## Privacy and security
 
 - **No project backend:** messages are not routed through an All Monitor server.
 - **On-device sessions:** cookies, browser profiles, cache, and account metadata are managed in the private storage of the Android app.
-- **Message destinations:** messages and attachments sent through All Space are forwarded to the selected AI websites using the accounts in use.
-- **Link metadata:** the link reader retrieves available public information such as title, author, and description; it does not retrieve the video content.
-- **Android permissions:** the app uses internet access, notifications, and a FileProvider for attachments and update installation.
+- **Android permissions:** the app uses internet access, notifications, and a FileProvider for update installation.
 - **Build credentials:** never commit keystores, passwords, tokens, or secret files to the repository. Use GitHub Actions Secrets for release signing keys.
 
 Do not submit confidential information to AI services unless you understand the provider's privacy and data-handling policies.
@@ -253,14 +223,11 @@ Without this property, the in-app update checker has no repository target.
 │       └── build.yml
 ├── app/
 │   ├── src/main/
-│   │   ├── assets/
-│   │   │   └── allspace.js
 │   │   ├── java/com/allmonitor/app/
 │   │   │   ├── ui/
 │   │   │   ├── AccountRepository.kt
-│   │   │   ├── AllSpace.kt
+│   │   │   ├── DownloadNames.kt
 │   │   │   ├── GitHubUpdateManager.kt
-│   │   │   ├── LinkReader.kt
 │   │   │   ├── MainActivity.kt
 │   │   │   ├── MuseWebViewManager.kt
 │   │   │   └── TelemetryCollector.kt

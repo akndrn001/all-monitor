@@ -741,7 +741,7 @@ class MuseWebViewManager {
         }
     }
 
-    /** Akun yang tidak boleh ditutup: sedang dilihat, menjawab di All Space, atau menyinkron. */
+    /** Akun yang tidak boleh ditutup: sedang dilihat atau menyinkron. */
     var protectedIds: () -> Set<String> = { emptySet() }
 
     /** Jumlah halaman yang dipertahankan, disesuaikan dengan RAM HP. */
