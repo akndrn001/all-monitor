@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.runtime.mutableStateMapOf
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -148,6 +149,14 @@ class MainActivity : ComponentActivity() {
         }
         PlatformIcons.init(applicationContext)
         allSpace = AllSpace(this, lifecycleScope, ::prepareAccountWebViewForSpace)
+        webViewManager.configureMemory(this)
+        webViewManager.protectedIds = {
+            buildSet {
+                activeAccountId?.let { add(it) }
+                addAll(allSpace.activeIds)
+                addAll(quotaWaits.keys)
+            }
+        }
         accounts = accountRepository.loadAccounts()
         // Pemakaian pertama: langsung minta pilih asisten AI
         showAddSheet = accounts.isEmpty() && savedInstanceState == null
@@ -427,6 +436,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Saat aplikasi di latar dan HP butuh memori, lepas halaman yang tidak sedang bekerja
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        ) {
+            webViewManager.trimWarm(keep = 0)
+            warmAccountIds = webViewManager.warmAccountIds
+        }
+    }
+
     override fun onPause() {
         flushActiveSessionDuration()
         webViewManager.flushAllCookies()
@@ -575,6 +596,8 @@ class MainActivity : ComponentActivity() {
         }
         // Keep warm WebViews running while inside the app so incoming messages trigger in-app badges
         activeAccountId = null
+        webViewManager.trimWarm()
+        warmAccountIds = webViewManager.warmAccountIds
         refreshTelemetry(probeNetwork = true, checkCookies = true)
     }
 
