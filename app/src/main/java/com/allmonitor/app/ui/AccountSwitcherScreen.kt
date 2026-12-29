@@ -834,7 +834,7 @@ private fun WalletAccountCard(
 ) {
     val (start, end) = cardGradientColors(account.accentId)
     val platform = account.platform
-    val weeklyRemainPct = account.usageQuota?.weeklyUsedPercent?.let { (100 - it).coerceIn(0, 100) }
+    val cardQuota = account.usageQuota?.takeIf { it.weeklyUsedPercent != null || it.additionalUsedPercent != null }
     val status = when {
         !account.enabled -> "Mati"
         account.unreadCount > 0 -> "${account.unreadCount} pesan baru"
@@ -887,17 +887,17 @@ private fun WalletAccountCard(
                 }
             }
 
-            Text(
-                text = if (weeklyRemainPct != null) {
-                    "Kuota mingguan tersisa $weeklyRemainPct%"
-                } else {
-                    account.detectedName ?: account.lastOpenedText
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (cardQuota != null) {
+                CardQuotaSummary(cardQuota)
+            } else {
+                Text(
+                    text = account.detectedName ?: account.lastOpenedText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             Surface(
                 onClick = onEnterClick,
@@ -925,13 +925,8 @@ private fun AccountDetailsPanel(
     onEditAvatar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val weeklyRemaining = account.usageQuota?.weeklyUsedPercent?.let { used ->
-        "Sisa ${(100 - used).coerceIn(0, 100)}%"
-    } ?: "Belum sync"
-    val additionalUsedPercent = account.usageQuota?.additionalUsedPercent
-    val extraQuota = account.usageQuota?.additionalLeftText?.takeIf { it.isNotBlank() }
-        ?: additionalUsedPercent?.let { "Sisa ${(100 - it).coerceIn(0, 100)}%" }
-        ?: "—"
+    val weeklyUsed = account.usageQuota?.weeklyUsedPercent?.let { "$it% terpakai" } ?: "Belum sync"
+    val extraQuota = account.usageQuota?.additionalUsedPercent?.let { "$it% terpakai" } ?: "—"
     val activity = when {
         account.unreadCount > 0 -> "${account.unreadCount} pesan baru"
         account.pendingApprovalsCount > 0 -> "${account.pendingApprovalsCount} perlu ditinjau"
@@ -1025,8 +1020,8 @@ private fun AccountDetailsPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AccountDetailCell("Weekly", weeklyRemaining, Modifier.weight(1f))
-                AccountDetailCell("Additional", extraQuota, Modifier.weight(1f))
+                AccountDetailCell("Mingguan", weeklyUsed, Modifier.weight(1f))
+                AccountDetailCell("Permanen", extraQuota, Modifier.weight(1f))
                 AccountDetailCell("Aktivitas", activity, Modifier.weight(1f))
             }
         }
@@ -1068,7 +1063,8 @@ private fun CompactMiniAccountTile(
 ) {
     val caption = buildString {
         append(account.platform.label)
-        account.usageQuota?.weeklyUsedPercent?.let { append(" · Sisa ${(100 - it).coerceIn(0, 100)}%") }
+        account.usageQuota?.weeklyUsedPercent?.let { append(" · Minggu $it%") }
+        account.usageQuota?.additionalUsedPercent?.let { append(" · Permanen $it%") }
         if (!account.enabled) append(" · Mati")
         else if (account.unreadCount > 0) append(" · ${account.unreadCount} pesan baru")
         else if (isWarmInRam) append(" · Aktif")
@@ -1211,7 +1207,7 @@ private fun AccountTokenPopupDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Sisa Token",
+                                text = "Kuota terpakai",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MuseColors.TextPrimary
                             )
@@ -1222,46 +1218,12 @@ private fun AccountTokenPopupDialog(
 
                         if (quota == null) {
                             Text(
-                                text = "Kuota belum tersinkron. Masuk ke akun yang sudah login di muse.ai untuk membaca sisa token Weekly & Additional.",
+                                text = "Kuota belum tersinkron. Masuk ke akun yang sudah login di muse.ai untuk membaca kuota mingguan dan permanen.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MuseColors.TextSecondary
                             )
                         } else {
-                            quota.weeklyUsedPercent?.let { usedPct ->
-                                val leftPct = (100 - usedPct).coerceIn(0, 100)
-                                val barColor = when {
-                                    usedPct >= 90 -> MuseColors.StatusDanger
-                                    usedPct >= 70 -> Color(0xFFF2994A)
-                                    else -> MuseColors.StatusLive
-                                }
-                                PopupQuotaBar(
-                                    label = "Weekly Token",
-                                    primaryValue = "Sisa $leftPct% ($usedPct% terpakai)",
-                                    subCaption = if (quota.weeklyResetText.isNotEmpty()) "Reset: ${quota.weeklyResetText}" else "",
-                                    usedPercent = usedPct,
-                                    barColor = barColor
-                                )
-                            }
-
-                            if (quota.additionalUsedPercent != null || quota.additionalLeftText.isNotEmpty()) {
-                                val extraUsed = quota.additionalUsedPercent ?: 0
-                                val extraLeftPct = (100 - extraUsed).coerceIn(0, 100)
-                                val primaryVal = buildString {
-                                    if (quota.additionalLeftText.isNotEmpty()) {
-                                        append(quota.additionalLeftText)
-                                        if (quota.additionalUsedPercent != null) append(" (sisa $extraLeftPct%)")
-                                    } else {
-                                        append("Sisa $extraLeftPct% ($extraUsed% terpakai)")
-                                    }
-                                }
-                                PopupQuotaBar(
-                                    label = if (quota.additionalPermanent) "Additional • Permanen" else "Additional Token",
-                                    primaryValue = primaryVal,
-                                    subCaption = "",
-                                    usedPercent = extraUsed,
-                                    barColor = MuseColors.StatusInfo
-                                )
-                            }
+                            QuotaBlock(quota)
 
                             if (quota.syncedAtText.isNotEmpty()) {
                                 Text(
@@ -1333,58 +1295,6 @@ private fun AccountTokenPopupDialog(
             }
         }
     )
-}
-
-@Composable
-private fun PopupQuotaBar(
-    label: String,
-    primaryValue: String,
-    subCaption: String,
-    usedPercent: Int,
-    barColor: Color
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MuseColors.TextSecondary
-            )
-            Text(
-                text = primaryValue,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = MuseColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(MuseColors.SurfaceWhite)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((usedPercent.coerceIn(0, 100) / 100f).coerceAtLeast(if (usedPercent > 0) 0.04f else 0f))
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(barColor)
-            )
-        }
-        if (subCaption.isNotEmpty()) {
-            Text(
-                text = subCaption,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                color = MuseColors.TextMuted
-            )
-        }
-    }
 }
 
 @Composable

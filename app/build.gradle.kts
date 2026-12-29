@@ -21,7 +21,7 @@ android {
         applicationId = "com.allmonitor.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
+        versionCode = 6
         versionName = "0.1"
         resourceConfigurations += listOf("en", "in")
 

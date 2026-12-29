@@ -181,9 +181,8 @@ fun WebViewWorkspaceScreen(
                             }
                         } else {
                             activeAccount.usageQuota?.weeklyUsedPercent?.let { pct ->
-                                val leftPct = (100 - pct).coerceIn(0, 100)
                                 Text(
-                                    text = "$leftPct%",
+                                    text = "$pct% terpakai",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color.White
                                 )
@@ -220,7 +219,8 @@ fun WebViewWorkspaceScreen(
                                         )
                                         account.usageQuota?.weeklyUsedPercent?.let { used ->
                                             Text(
-                                                text = "Sisa weekly ${(100 - used).coerceIn(0, 100)}%",
+                                                text = "Mingguan $used% terpakai" +
+                                                    (account.usageQuota.additionalUsedPercent?.let { " · Permanen $it%" } ?: ""),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MuseColors.WorkspaceTextSecondary
                                             )
