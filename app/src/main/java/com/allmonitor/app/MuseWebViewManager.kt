@@ -1227,7 +1227,7 @@ class MuseWebViewManager {
                 var addPct = null;
                 var addLeft = '';
                 if (typeof sub.topupRowValueLabel === 'string' && sub.topupRowValueLabel.trim()) {
-                  var am = sub.topupRowValueLabel.match(/(\d{1,3})\s*%\s*used(?:\s*\(([^)]+)\))?/i);
+                  var am = sub.topupRowValueLabel.match(/(\d{1,3})\s*%\s*(?:used|terpakai|digunakan)(?:\s*\(([^)]+)\))?/i);
                   if (am) {
                     addPct = parseInt(am[1], 10);
                     if (am[2]) addLeft = am[2].trim();
@@ -1379,7 +1379,14 @@ class MuseWebViewManager {
               }
 
               async function fetchQuotaDirect(isManual) {
-                if (window.__museQuotaFetching) return false;
+                // Tombol Sinkron menunggu pembacaan otomatis selesai, bukan langsung dianggap gagal
+                for (var w = 0; isManual && window.__museQuotaFetching && w < 60; w++) {
+                  await new Promise(function(done) { setTimeout(done, 300); });
+                }
+                if (window.__museQuotaFetching) {
+                  window.__museSyncReason = 'pembacaan lain masih berjalan';
+                  return false;
+                }
                 window.__museQuotaFetching = true;
                 try {
                   var actionId = await resolveSubscriptionActionId();

@@ -142,8 +142,7 @@ fun MonitorPage(
                             Switch(checked = account.enabled, onCheckedChange = { onSetEnabled(account, it) })
                         }
                         if (account.platform == AiPlatform.MUSE && account.enabled) {
-                            val used = account.usageQuota?.weeklyUsedPercent
-                            if (used != null) Meter("Kuota mingguan terpakai", "$used%", used / 100f)
+                            account.usageQuota?.let { QuotaBlock(it) }
                             val synced = account.usageQuota?.syncedAtText.orEmpty()
                             val status = quotaStatus[account.id]
                             Text(
