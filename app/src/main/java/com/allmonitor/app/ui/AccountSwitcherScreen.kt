@@ -1063,8 +1063,6 @@ private fun CompactMiniAccountTile(
 ) {
     val caption = buildString {
         append(account.platform.label)
-        account.usageQuota?.weeklyUsedPercent?.let { append(" · Minggu $it%") }
-        account.usageQuota?.additionalUsedPercent?.let { append(" · Permanen $it%") }
         if (!account.enabled) append(" · Mati")
         else if (account.unreadCount > 0) append(" · ${account.unreadCount} pesan baru")
         else if (isWarmInRam) append(" · Aktif")
