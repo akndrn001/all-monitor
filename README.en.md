@@ -18,7 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Download latest APK" src="https://img.shields.io/badge/DOWNLOAD%20APK-LATEST%20RELEASE-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip"><img alt="Download PC version" src="https://img.shields.io/badge/DOWNLOAD%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe"><img alt="Download PC version" src="https://img.shields.io/badge/DOWNLOAD%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 
 <p><strong>All your AI accounts in one Android app.</strong><br>
@@ -68,15 +68,17 @@ When no release is available, use the [Actions tab](https://github.com/akndrn001
 
 ## PC version (Windows)
 
-1. Download [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip) and extract it to any drive, for example `D:\`.
-2. Run `AllMonitor.exe` inside the `AllMonitor` folder. No installation needed.
-3. Choose a data folder (it does not have to be on C:), then add accounts.
+1. Download and run [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe).
+2. Choose a drive (D:, E:, and so on) and a data folder, then click **Pasang** (Install).
+3. Open All Monitor and add accounts.
+
+No install: download [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip) and extract it.
 
 If Windows shows a SmartScreen warning, choose **More info → Run anyway** (the app is not code signed). Requires 64-bit Windows 10/11 with Microsoft Edge WebView2 Runtime, which is usually preinstalled.
 
 Features: multiple accounts with separate logins, split view, drag to reorder, `Ctrl+1…9` and `Ctrl+K`, a new chat on every account switch (except Muse), dark mode, Muse quota and cache cleaning.
 
-To update, close the app and extract the new zip over the old folder. Your data folder is kept.
+To update, close the app and run the new installer. Your data folder is kept.
 
 ## Features
 

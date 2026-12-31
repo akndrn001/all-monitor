@@ -22,10 +22,17 @@ jobs:
           Remove-Item -Recurse -Force out/AllMonitor/runtimes/win-arm64, out/AllMonitor/runtimes/win-x86 -ErrorAction SilentlyContinue
           Compress-Archive -Path out/AllMonitor -DestinationPath AllMonitor-PC.zip
           "::notice::Ukuran zip PC $((Get-Item AllMonitor-PC.zip).Length) byte"
+          Compress-Archive -Path out/AllMonitor/* -DestinationPath out/payload.zip
+          dotnet build pc/Setup/Setup.csproj -c Release -o out/Setup "-p:Payload=$pwd/out/payload.zip"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item out/Setup/AllMonitor-Setup.exe .
+          "::notice::Ukuran installer $((Get-Item AllMonitor-Setup.exe).Length) byte"
       - uses: actions/upload-artifact@v4
         with:
           name: AllMonitor-PC
-          path: AllMonitor-PC.zip
+          path: |
+            AllMonitor-PC.zip
+            AllMonitor-Setup.exe
       - name: Uji jalankan aplikasi
         shell: pwsh
         run: |
@@ -34,6 +41,8 @@ jobs:
           cd .github/pc-test
           npm i --no-audit --no-fund playwright-core@1.48.2
           node uji.js "$env:RUNNER_TEMP/AllMonitor"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./installer.ps1 -Setup "$env:GITHUB_WORKSPACE/AllMonitor-Setup.exe"
       - name: Simpan foto layar
         if: always()
         uses: actions/upload-artifact@v4
@@ -59,4 +68,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view v0.1 >/dev/null 2>&1 || exit 0
-          gh release upload v0.1 AllMonitor-PC.zip --clobber
+          gh release upload v0.1 AllMonitor-PC.zip AllMonitor-Setup.exe --clobber
