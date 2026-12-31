@@ -2,7 +2,7 @@
 .gradle/
 .kotlin/
 build/
-app/build/
+android/app/build/
 captures/
 
 # Local SDK & IDE config
@@ -22,3 +22,7 @@ cloudflare-space/
 # Compiled binaries (distributed via GitHub Releases)
 *.apk
 *.aab
+
+# Aplikasi PC
+pc/**/bin/
+pc/**/obj/
