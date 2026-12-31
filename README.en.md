@@ -18,6 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Download latest APK" src="https://img.shields.io/badge/DOWNLOAD%20APK-LATEST%20RELEASE-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip"><img alt="Download PC version" src="https://img.shields.io/badge/DOWNLOAD%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 
 <p><strong>All your AI accounts in one Android app.</strong><br>
@@ -64,6 +65,18 @@ All Monitor is an Android application built with Kotlin and Jetpack Compose for 
 4. Open All Monitor, choose an AI platform, name the profile, and sign in through the available page.
 
 When no release is available, use the [Actions tab](https://github.com/akndrn001/all-monitor/actions) to inspect APK build artifacts. Actions artifacts are temporary and are different from APK files published on GitHub Releases.
+
+## PC version (Windows)
+
+1. Download [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip) and extract it to any drive, for example `D:\`.
+2. Run `AllMonitor.exe` inside the `AllMonitor` folder. No installation needed.
+3. Choose a data folder (it does not have to be on C:), then add accounts.
+
+If Windows shows a SmartScreen warning, choose **More info → Run anyway** (the app is not code signed). Requires 64-bit Windows 10/11 with Microsoft Edge WebView2 Runtime, which is usually preinstalled.
+
+Features: multiple accounts with separate logins, split view, drag to reorder, `Ctrl+1…9` and `Ctrl+K`, a new chat on every account switch (except Muse), dark mode, Muse quota and cache cleaning.
+
+To update, close the app and extract the new zip over the old folder. Your data folder is kept.
 
 ## Features
 
@@ -166,7 +179,7 @@ Do not submit confidential information to AI services unless you understand the 
 ### Build locally
 
 <pre><code>git clone https://github.com/akndrn001/all-monitor.git
-cd all-monitor
+cd all-monitor/android
 
 # Build debug APK
 ./gradlew assembleDebug
@@ -176,14 +189,14 @@ cd all-monitor
 
 APK output directories:
 
-<pre><code>app/build/outputs/apk/debug/
-app/build/outputs/apk/release/</code></pre>
+<pre><code>android/app/build/outputs/apk/debug/
+android/app/build/outputs/apk/release/</code></pre>
 
 On Windows, use <code>gradlew.bat</code> instead of <code>./gradlew</code>.
 
 ### GitHub Actions build and release
 
-The [Build APK](.github/workflows/build.yml) workflow runs on pushes and can also be started manually from GitHub Actions.
+The [Build APK](.github/workflows/android.yml) workflow runs on pushes and can also be started manually from GitHub Actions.
 
 - The build creates a release APK and uploads it as an Actions artifact.
 - Tags prefixed with <code>v</code> run the GitHub Release publishing step.
@@ -220,25 +233,19 @@ Without this property, the in-app update checker has no repository target.
 <pre><code>.
 ├── .github/
 │   └── workflows/
-│       └── build.yml
-├── app/
-│   ├── src/main/
+│       ├── android.yml
+│       └── pc.yml
+├── android/              # phone app
+│   ├── app/src/main/
 │   │   ├── java/com/allmonitor/app/
-│   │   │   ├── ui/
-│   │   │   ├── AccountRepository.kt
-│   │   │   ├── DownloadNames.kt
-│   │   │   ├── GitHubUpdateManager.kt
-│   │   │   ├── MainActivity.kt
-│   │   │   ├── MuseWebViewManager.kt
-│   │   │   └── TelemetryCollector.kt
 │   │   └── res/
-│   └── build.gradle.kts
+│   └── gradle/
+├── pc/                   # Windows app
+│   └── AllMonitor/
+│       ├── ui/
+│       ├── MainWindow.cs
+│       └── Data.cs
 ├── docs/
-│   ├── brand.svg
-│   ├── hero.id.svg
-│   ├── hero.en.svg
-│   └── release/
-├── gradle/
 ├── LICENSE
 ├── README.md
 └── README.en.md</code></pre>

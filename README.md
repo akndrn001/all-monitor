@@ -18,6 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Unduh APK terbaru" src="https://img.shields.io/badge/UNDUH%20APK-RILIS%20TERBARU-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip"><img alt="Unduh versi PC" src="https://img.shields.io/badge/UNDUH%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 
 <p><strong>Semua akun AI dalam satu aplikasi Android.</strong><br>
@@ -64,6 +65,18 @@ All Monitor adalah aplikasi Android berbasis Kotlin dan Jetpack Compose untuk me
 4. Buka All Monitor, pilih platform AI, beri nama profil, lalu login melalui halaman yang tersedia.
 
 Bila belum ada rilis yang tersedia, gunakan tab [Actions](https://github.com/akndrn001/all-monitor/actions) untuk melihat hasil build APK. Artifact Actions bersifat sementara dan berbeda dari file APK pada GitHub Releases.
+
+## Versi PC (Windows)
+
+1. Unduh [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip), lalu ekstrak ke drive mana saja, misalnya `D:\`.
+2. Jalankan `AllMonitor.exe` di dalam folder `AllMonitor`. Tidak perlu instal.
+3. Pilih folder data (boleh selain C:), lalu tambah akun.
+
+Jika Windows menampilkan peringatan SmartScreen, pilih **More info → Run anyway** (aplikasi belum bertanda tangan digital). Membutuhkan Windows 10/11 64-bit dengan Microsoft Edge WebView2 Runtime, yang umumnya sudah terpasang.
+
+Fitur: banyak akun dengan login terpisah, layar terbagi, seret untuk mengurutkan, `Ctrl+1…9` dan `Ctrl+K`, chat baru setiap pindah akun (kecuali Muse), mode gelap, kuota Muse, dan pembersih cache.
+
+Untuk memperbarui, tutup aplikasi lalu ekstrak zip baru menimpa folder lama. Folder data tidak ikut terhapus.
 
 ## Fitur
 
@@ -166,7 +179,7 @@ Jangan memasukkan informasi rahasia ke layanan AI kecuali kamu memahami kebijaka
 ### Menjalankan build lokal
 
 <pre><code>git clone https://github.com/akndrn001/all-monitor.git
-cd all-monitor
+cd all-monitor/android
 
 # Build APK debug
 ./gradlew assembleDebug
@@ -176,14 +189,14 @@ cd all-monitor
 
 Hasil APK berada di:
 
-<pre><code>app/build/outputs/apk/debug/
-app/build/outputs/apk/release/</code></pre>
+<pre><code>android/app/build/outputs/apk/debug/
+android/app/build/outputs/apk/release/</code></pre>
 
 Pada Windows, gunakan <code>gradlew.bat</code> sebagai pengganti <code>./gradlew</code>.
 
 ### Build dan rilis GitHub Actions
 
-Workflow [Build APK](.github/workflows/build.yml) berjalan pada push dan dapat dijalankan manual melalui GitHub Actions.
+Workflow [Build APK](.github/workflows/android.yml) berjalan pada push dan dapat dijalankan manual melalui GitHub Actions.
 
 - Build menghasilkan APK release dan mengunggahnya sebagai Actions artifact.
 - Tag dengan awalan <code>v</code> menjalankan langkah penerbitan GitHub Release.
@@ -220,25 +233,19 @@ Tanpa properti tersebut, pemeriksaan update dari dalam aplikasi tidak memiliki r
 <pre><code>.
 ├── .github/
 │   └── workflows/
-│       └── build.yml
-├── app/
-│   ├── src/main/
+│       ├── android.yml
+│       └── pc.yml
+├── android/              # aplikasi HP
+│   ├── app/src/main/
 │   │   ├── java/com/allmonitor/app/
-│   │   │   ├── ui/
-│   │   │   ├── AccountRepository.kt
-│   │   │   ├── DownloadNames.kt
-│   │   │   ├── GitHubUpdateManager.kt
-│   │   │   ├── MainActivity.kt
-│   │   │   ├── MuseWebViewManager.kt
-│   │   │   └── TelemetryCollector.kt
 │   │   └── res/
-│   └── build.gradle.kts
+│   └── gradle/
+├── pc/                   # aplikasi Windows
+│   └── AllMonitor/
+│       ├── ui/
+│       ├── MainWindow.cs
+│       └── Data.cs
 ├── docs/
-│   ├── brand.svg
-│   ├── hero.id.svg
-│   ├── hero.en.svg
-│   └── release/
-├── gradle/
 ├── LICENSE
 ├── README.md
 └── README.en.md</code></pre>
