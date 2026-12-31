@@ -18,7 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Unduh APK terbaru" src="https://img.shields.io/badge/UNDUH%20APK-RILIS%20TERBARU-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip"><img alt="Unduh versi PC" src="https://img.shields.io/badge/UNDUH%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe"><img alt="Unduh versi PC" src="https://img.shields.io/badge/UNDUH%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 
 <p><strong>Semua akun AI dalam satu aplikasi Android.</strong><br>
@@ -68,15 +68,17 @@ Bila belum ada rilis yang tersedia, gunakan tab [Actions](https://github.com/akn
 
 ## Versi PC (Windows)
 
-1. Unduh [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip), lalu ekstrak ke drive mana saja, misalnya `D:\`.
-2. Jalankan `AllMonitor.exe` di dalam folder `AllMonitor`. Tidak perlu instal.
-3. Pilih folder data (boleh selain C:), lalu tambah akun.
+1. Unduh [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe) dan jalankan.
+2. Pilih drive (D:, E:, dan seterusnya) dan folder data, lalu klik **Pasang**.
+3. Buka All Monitor dan tambah akun.
+
+Tanpa instal: unduh [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip) lalu ekstrak.
 
 Jika Windows menampilkan peringatan SmartScreen, pilih **More info → Run anyway** (aplikasi belum bertanda tangan digital). Membutuhkan Windows 10/11 64-bit dengan Microsoft Edge WebView2 Runtime, yang umumnya sudah terpasang.
 
 Fitur: banyak akun dengan login terpisah, layar terbagi, seret untuk mengurutkan, `Ctrl+1…9` dan `Ctrl+K`, chat baru setiap pindah akun (kecuali Muse), mode gelap, kuota Muse, dan pembersih cache.
 
-Untuk memperbarui, tutup aplikasi lalu ekstrak zip baru menimpa folder lama. Folder data tidak ikut terhapus.
+Untuk memperbarui, tutup aplikasi lalu jalankan installer versi baru. Folder data tidak ikut terhapus.
 
 ## Fitur
 
