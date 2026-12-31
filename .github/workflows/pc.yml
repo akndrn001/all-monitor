@@ -1,0 +1,62 @@
+name: Build PC (Windows)
+on:
+  push:
+    paths: ['pc/**', '.github/workflows/pc.yml', '.github/pc-test/**']
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build
+        run: dotnet build pc/AllMonitor/AllMonitor.csproj -c Release -o out/AllMonitor
+      - name: Bungkus zip
+        shell: pwsh
+        run: |
+          Get-ChildItem out/AllMonitor -Recurse -Include *.pdb,*.xml | Remove-Item
+          Remove-Item -Recurse -Force out/AllMonitor/runtimes/win-arm64, out/AllMonitor/runtimes/win-x86 -ErrorAction SilentlyContinue
+          Compress-Archive -Path out/AllMonitor -DestinationPath AllMonitor-PC.zip
+          "::notice::Ukuran zip PC $((Get-Item AllMonitor-PC.zip).Length) byte"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AllMonitor-PC
+          path: AllMonitor-PC.zip
+      - name: Uji jalankan aplikasi
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
+          Copy-Item -Recurse out/AllMonitor "$env:RUNNER_TEMP/AllMonitor"
+          cd .github/pc-test
+          npm i --no-audit --no-fund playwright-core@1.48.2
+          node uji.js "$env:RUNNER_TEMP/AllMonitor"
+      - name: Simpan foto layar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foto-layar-pc
+          path: .github/pc-test/shots
+      - name: Catatan error aplikasi
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:RUNNER_TEMP/AllMonitor/catatan-error.txt" -ErrorAction SilentlyContinue
+      - name: Foto layar ke cabang sementara
+        if: always() && github.ref != 'refs/heads/main'
+        shell: bash
+        run: |
+          [ -d .github/pc-test/shots ] || exit 0
+          cd .github/pc-test/shots
+          git init -q && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Foto uji PC"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-screenshots
+      - name: Unggah ke rilis v0.1
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.1 >/dev/null 2>&1 || exit 0
+          gh release upload v0.1 AllMonitor-PC.zip --clobber
