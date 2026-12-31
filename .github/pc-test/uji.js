@@ -13,6 +13,11 @@ const shot = name => execFileSync('powershell', ['-NoProfile', '-Command',
   `$i.Save('${path.join(shots, name + '.png')}')`]);
 const fail = m => { throw new Error(m); };
 
+// Hanya di mesin uji: buka port DevTools WebView2 lewat kebijakan Windows.
+for (const hive of ['HKLM', 'HKCU'])
+  execFileSync('reg', ['add', `${hive}\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments`,
+    '/v', 'AllMonitor.exe', '/t', 'REG_SZ', '/d', '--remote-debugging-port=9222', '/f']);
+
 async function start() {
   const child = spawn(path.join(app, 'AllMonitor.exe'), [], {
     env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' }
