@@ -1,11 +1,23 @@
 package com.allmonitor.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Switch
 import android.graphics.BitmapFactory
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -146,6 +158,7 @@ fun AccountSwitcherScreen(
     onResetSession: (MuseAccount) -> Unit,
     onDeleteAccount: (MuseAccount) -> Unit,
     onSetEnabled: (MuseAccount, Boolean) -> Unit,
+    onReorderAccounts: (List<String>) -> Unit,
     onCloseAllWarmTabs: () -> Unit,
     quotaStatus: Map<String, String>,
     onSyncAccountQuota: (MuseAccount) -> Unit,
@@ -183,10 +196,15 @@ fun AccountSwitcherScreen(
 
     MonitorCanvasBackground(modifier = modifier) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Crossfade(
+            AnimatedContent(
                 targetState = selectedHomeTab,
-                animationSpec = tween(durationMillis = 150),
-                label = "home_tab_crossfade"
+                transitionSpec = {
+                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    (fadeIn(tween(220, delayMillis = 40)) +
+                        slideInHorizontally(tween(260)) { direction * it / 10 }) togetherWith
+                        (fadeOut(tween(110)) + slideOutHorizontally(tween(200)) { -direction * it / 14 })
+                },
+                label = "home_tab_transition"
             ) { tab ->
                 when (tab) {
                     HomeTab.ACCOUNTS -> AccountsPage(
@@ -203,7 +221,8 @@ fun AccountSwitcherScreen(
                         onOpenAccount = onOpenAccount,
                         onAddAccountClick = onAddAccountClick,
                         onEditAvatar = { avatarEditingAccountId = it.id },
-                        onSetEnabled = onSetEnabled
+                        onSetEnabled = onSetEnabled,
+                        onReorderAccounts = onReorderAccounts
                     )
 
                     HomeTab.MONITOR -> MonitorPage(
@@ -358,7 +377,8 @@ private fun AccountsPage(
     onOpenAccount: (MuseAccount) -> Unit,
     onAddAccountClick: () -> Unit,
     onEditAvatar: (MuseAccount) -> Unit,
-    onSetEnabled: (MuseAccount, Boolean) -> Unit
+    onSetEnabled: (MuseAccount, Boolean) -> Unit,
+    onReorderAccounts: (List<String>) -> Unit
 ) {
     val activeCount = remember(accounts) { accounts.count { it.status == AccountStatus.ACTIVE } }
     val newCount = remember(accounts) { accounts.count { it.status == AccountStatus.NEW } }
@@ -390,7 +410,20 @@ private fun AccountsPage(
         }
     }
 
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderState(
+        listState = listState,
+        ids = filteredAccounts.map { it.id },
+        onCommit = { ordered ->
+            // Kartu yang sedang di depan tetap di depan setelah urutan berubah
+            val frontId = filteredAccounts.getOrNull(frontIndex)?.id
+            onReorderAccounts(ordered)
+            frontIndex = ordered.indexOf(frontId).coerceAtLeast(0)
+        }
+    )
+
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -399,6 +432,7 @@ private fun AccountsPage(
         item(key = "cards_header", contentType = "header") {
             Column(
                 modifier = Modifier
+                    .entrance(0)
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 10.dp),
@@ -513,6 +547,7 @@ private fun AccountsPage(
         item(key = "filter_bar", contentType = "filter") {
             Row(
                 modifier = Modifier
+                    .entrance(1)
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -524,10 +559,15 @@ private fun AccountsPage(
                         AccountFilter.ACTIVE -> activeCount
                         AccountFilter.NEW -> newCount
                     }
+                    val chipColor by animateColorAsState(
+                        targetValue = if (selected) MuseColors.Accent else MuseColors.SurfaceWhite,
+                        animationSpec = tween(220),
+                        label = "chip_color"
+                    )
                     Surface(
                         onClick = { onFilterSelected(filter) },
                         shape = CircleShape,
-                        color = if (selected) MuseColors.Accent else MuseColors.SurfaceWhite,
+                        color = chipColor,
                         border = if (selected) null else BorderStroke(1.dp, MuseColors.BorderSubtle),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -569,7 +609,7 @@ private fun AccountsPage(
                     onInspectFront = { onInspectAccount(it) },
                     onEnterAccount = { onOpenAccount(it) },
                     onEditAvatar = { onEditAvatar(it) },
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.entrance(2).padding(horizontal = 20.dp)
                 )
             }
 
@@ -588,48 +628,67 @@ private fun AccountsPage(
                         color = MuseColors.TextMuted
                     )
                     Text(
-                        text = "Geser kartu ke kiri atau kanan",
+                        text = "Tekan lama untuk mengurutkan",
                         style = MaterialTheme.typography.bodySmall,
                         color = MuseColors.TextMuted
                     )
                 }
             }
 
-            // Compact 3-column mini-card grid so user never has to scroll far
-            val miniGridRows = filteredAccounts.withIndex().toList().chunked(1)
-            items(
-                items = miniGridRows,
-                key = { row -> "mini_row_" + row.joinToString("_") { it.value.id } },
-                contentType = { "mini_grid_row" }
-            ) { rowItems ->
-                Row(
+            // Daftar akun; tekan lama lalu geser untuk mengubah urutan
+            val byId = filteredAccounts.associateBy { it.id }
+            itemsIndexed(
+                items = reorder.order.mapNotNull { byId[it] },
+                key = { _, account -> ROW_KEY_PREFIX + account.id },
+                contentType = { _, _ -> "account_row" }
+            ) { position, account ->
+                val dragging = reorder.draggingId == account.id
+                val lift by animateFloatAsState(
+                    targetValue = if (dragging) 1f else 0f,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "row_lift"
+                )
+                CompactMiniAccountTile(
+                    account = account,
+                    isFrontCard = account.id == filteredAccounts.getOrNull(frontIndex)?.id,
+                    isWarmInRam = account.id in warmAccountIds,
+                    onTileClick = {
+                        if (reorder.draggingId == null) {
+                            val index = filteredAccounts.indexOfFirst { it.id == account.id }
+                            if (index == frontIndex) onInspectAccount(account) else selectCardIndex(index)
+                        }
+                    },
+                    onToggle = { onSetEnabled(account, it) },
                     modifier = Modifier
+                        // Baris yang diseret mengikuti jari; baris lain meluncur ke tempat barunya
+                        .then(if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
+                        .entrance(position + 3)
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    rowItems.forEach { indexed ->
-                        val index = indexed.index
-                        val account = indexed.value
-                        val isSelected = index == frontIndex
-                        val isWarm = account.id in warmAccountIds
-                        CompactMiniAccountTile(
-                            account = account,
-                            isFrontCard = isSelected,
-                            isWarmInRam = isWarm,
-                            onTileClick = {
-                                if (!isSelected) {
-                                    selectCardIndex(index)
-                                } else {
-                                    onInspectAccount(account)
-                                }
-                            },
-                            onToggle = { onSetEnabled(account, it) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    
-                }
+                        .padding(horizontal = 20.dp)
+                        .graphicsLayer {
+                            translationY = if (dragging) reorder.offsetY else 0f
+                            scaleX = 1f + 0.035f * lift
+                            scaleY = 1f + 0.035f * lift
+                            shadowElevation = 14.dp.toPx() * lift
+                            shape = RoundedCornerShape(16.dp)
+                        }
+                        .pointerInput(account.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    reorder.start(account.id)
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    if (reorder.drag(amount.y)) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                },
+                                onDragEnd = { reorder.end() },
+                                onDragCancel = { reorder.end() }
+                            )
+                        }
+                )
             }
         }
     }
@@ -666,6 +725,12 @@ private fun SwipeableAccountCardDeck(
         -1
     }
 
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(frontAccount.id) {
+        pop.snapTo(0f)
+        pop.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
+    }
+
     val dragProgress = (abs(dragX.value) / swipeThresholdPx).coerceIn(0f, 1f)
     val draggingLeft = dragX.value < 0f
 
@@ -688,7 +753,7 @@ private fun SwipeableAccountCardDeck(
                     .graphicsLayer {
                         val tilt = (dragX.value / swipeThresholdPx).coerceIn(-1.6f, 1.6f) * 6.5f
                         rotationZ = tilt
-                        val s = 1f - (0.035f * dragProgress)
+                        val s = 1f - (0.035f * dragProgress) - 0.06f * (1f - pop.value)
                         scaleX = s
                         scaleY = s
                         alpha = (1f - (abs(dragX.value) / (throwDistancePx * 1.45f))).coerceIn(0.35f, 1f)
@@ -766,12 +831,21 @@ private fun SwipeableAccountCardDeck(
             ) {
                 accounts.forEachIndexed { idx, _ ->
                     val active = idx == frontIndex
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 20.dp else 6.dp,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "dot_width"
+                    )
+                    val dotColor by animateColorAsState(
+                        targetValue = if (active) MuseColors.Accent else MuseColors.SurfaceMuted,
+                        label = "dot_color"
+                    )
                     Box(
                         modifier = Modifier
                             .height(6.dp)
-                            .width(if (active) 20.dp else 6.dp)
+                            .width(dotWidth)
                             .clip(CircleShape)
-                            .background(if (active) MuseColors.Accent else MuseColors.SurfaceMuted)
+                            .background(dotColor)
                             .clickable { onSelectIndex(idx) }
                     )
                 }
@@ -1411,7 +1485,16 @@ private fun BottomNavIconItem(
     badgeCount: Int = 0,
     onClick: () -> Unit
 ) {
-    val tint = if (selected) MuseColors.NavIconActive else MuseColors.NavIconInactive
+    val tint by animateColorAsState(
+        targetValue = if (selected) MuseColors.NavIconActive else MuseColors.NavIconInactive,
+        animationSpec = tween(220),
+        label = "nav_tint"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.15f else 1f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium),
+        label = "nav_scale"
+    )
     Box(
         modifier = Modifier
             .width(64.dp)
@@ -1429,7 +1512,12 @@ private fun BottomNavIconItem(
                     imageVector = icon,
                     contentDescription = label,
                     tint = tint,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
                 )
                 if (badgeCount > 0) {
                     Box(

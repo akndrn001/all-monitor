@@ -888,6 +888,31 @@ class MuseWebViewManager {
         }
     }
 
+    /**
+     * Arahkan akun non-Muse ke chat kosong. Halaman login/verifikasi (atau situs lain
+     * yang dipakai untuk masuk) dibiarkan supaya proses login tidak terputus.
+     */
+    fun startNewChat(context: Context, account: MuseAccount) {
+        val target = account.platform.newChatUrl ?: return
+        val webView = cachedWebViews[account.id]
+        val current = webView?.url
+        if (!current.isNullOrBlank() && current != "about:blank") {
+            val path = android.net.Uri.parse(current).path.orEmpty().lowercase()
+            val signingIn = !account.platform.matches(current) ||
+                LOGIN_PATH_HINTS.any { path.contains(it) } ||
+                isTransientMuseAuthOrCallbackUrl(current)
+            if (signingIn) return
+        }
+        context.applicationContext
+            .getSharedPreferences(PREFS_LAST_URLS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(account.id, target)
+            .apply()
+        if (!current.isNullOrBlank() && current != "about:blank") {
+            webView.loadUrl(target)
+        }
+    }
+
     fun clearSavedUrl(context: Context, accountId: String) {
         context.applicationContext
             .getSharedPreferences(PREFS_LAST_URLS, Context.MODE_PRIVATE)
@@ -1043,6 +1068,9 @@ class MuseWebViewManager {
                 lower.contains("/integration") ||
                 (lower.contains("code=") && lower.contains("state="))
         }
+
+        private val LOGIN_PATH_HINTS =
+            listOf("login", "log-in", "signin", "sign-in", "signup", "sign-up", "auth", "verify", "onboarding")
 
         fun resolveInitialUrl(context: Context, account: MuseAccount): String {
             val saved = context.applicationContext
