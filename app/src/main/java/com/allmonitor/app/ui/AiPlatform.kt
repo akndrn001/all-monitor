@@ -45,6 +45,14 @@ enum class AiPlatform(
     COPILOT("copilot", "Copilot", "Co", "https://copilot.microsoft.com", listOf("copilot.microsoft.com", "copilot.com")),
     MANUS("manus", "Manus", "Ma", "https://manus.im/app", listOf("manus.im"));
 
+    /** Alamat chat kosong. Null = lanjutkan halaman terakhir (khusus Muse). */
+    val newChatUrl: String?
+        get() = when (this) {
+            MUSE -> null
+            CLAUDE -> "https://claude.ai/new"
+            else -> url
+        }
+
     /** Cocokkan host persis atau subdomainnya, bukan sekadar "mengandung teks". */
     fun matches(rawUrl: String): Boolean {
         val host = runCatching { java.net.URI(rawUrl.substringBefore('?').substringBefore('#')).host }

@@ -1,5 +1,6 @@
 package com.allmonitor.app
 
+import com.allmonitor.app.ui.ScreenEntrance
 import com.allmonitor.app.ui.PlatformIcons
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CompletableDeferred
@@ -231,6 +232,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    ScreenEntrance(fromRight = false) {
                     AccountSwitcherScreen(
                         accounts = accounts,
                         selectedHomeTab = selectedHomeTab,
@@ -264,6 +266,7 @@ class MainActivity : ComponentActivity() {
                         onResetSession = { target -> resetAccountSession(target) },
                         onDeleteAccount = { target -> deleteAccount(target) },
                         onSetEnabled = { target, enabled -> setAccountEnabled(target, enabled) },
+                        onReorderAccounts = { orderedIds -> reorderAccounts(orderedIds) },
                         onCloseAllWarmTabs = { closeAllWarmTabs() },
                         quotaStatus = quotaStatus,
                         onSyncAccountQuota = { target -> syncMuseQuota(target) },
@@ -302,6 +305,8 @@ class MainActivity : ComponentActivity() {
                         }
                     )
 
+                    }
+
                     if (showAddSheet) {
                         AddAccountSheet(
                             suggestLabel = { accountRepository.nextSuggestedLabel(accounts, it) },
@@ -313,6 +318,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 } else {
+                    ScreenEntrance(fromRight = true) {
                     WebViewWorkspaceScreen(
                         activeAccount = activeAccount,
                         allAccounts = accounts,
@@ -388,6 +394,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     )
+                    }
                 }
                 }
             }
@@ -606,6 +613,13 @@ class MainActivity : ComponentActivity() {
             flushActiveSessionDuration()
         }
 
+        // Masuk ke akun = chat baru (kecuali Muse). Kalau ada pesan belum dibaca, biarkan
+        // halaman terakhir supaya balasannya masih bisa dibaca.
+        val current = accounts.firstOrNull { it.id == account.id } ?: account
+        if (activeAccountId != current.id && current.unreadCount == 0) {
+            webViewManager.startNewChat(this, current)
+        }
+
         val nowMs = System.currentTimeMillis()
         val updated = accounts.map { item ->
             if (item.id == account.id) {
@@ -628,6 +642,16 @@ class MainActivity : ComponentActivity() {
         sessionStartElapsedMs = SystemClock.elapsedRealtime()
         activeAccountId = account.id
         webViewManager.setAccountBackgroundState(account.id, inBackground = false)
+    }
+
+    /** Susun ulang akun di [orderedIds]; akun lain (mis. tersaring) tetap di posisinya. */
+    private fun reorderAccounts(orderedIds: List<String>) {
+        val byId = accounts.associateBy { it.id }
+        val next = orderedIds.mapNotNull { byId[it] }.iterator()
+        val moving = orderedIds.toSet()
+        val updated = accounts.map { if (it.id in moving && next.hasNext()) next.next() else it }
+        accounts = updated
+        accountRepository.saveAccounts(updated)
     }
 
     private fun createAndOpenAccount(platform: AiPlatform, label: String, accentId: String, avatarIconId: String) {
