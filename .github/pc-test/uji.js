@@ -17,15 +17,25 @@ async function start() {
   const child = spawn(path.join(app, 'AllMonitor.exe'), [], {
     env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' }
   });
-  let browser, page;
+  let browser, page, last = '';
   for (let i = 0; i < 60 && !page; i++) {
     await sleep(1000);
     try {
       browser ??= await chromium.connectOverCDP('http://127.0.0.1:9222');
       page = browser.contexts().flatMap(c => c.pages()).find(p => p.url().startsWith('https://tampilan.allmonitor/'));
-    } catch {}
+    } catch (e) { last = String(e).slice(0, 600); }
   }
-  if (!page) { shot('gagal'); fail('tampilan tidak muncul'); }
+  if (!page) {
+    shot('gagal');
+    console.log('galat sambung:', last);
+    try { console.log('target:', await (await fetch('http://127.0.0.1:9222/json')).text()); }
+    catch (e) { console.log('port tidak terbuka:', String(e.cause || e)); }
+    try {
+      console.log(execFileSync('powershell', ['-NoProfile', '-Command',
+        'Get-CimInstance Win32_Process -Filter "name=\'msedgewebview2.exe\'" | Select-Object -First 1 -ExpandProperty CommandLine']).toString());
+    } catch {}
+    fail('tampilan tidak muncul');
+  }
   return { child, browser, page };
 }
 async function stop({ child, browser }) {
