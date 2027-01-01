@@ -131,7 +131,8 @@ strong.full{color:var(--warn)}
 .field{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);width:100%;user-select:text}
 #modal{position:fixed;inset:0;background:rgba(6,12,28,.55);display:flex;align-items:center;justify-content:center;z-index:5}
 .dialog{width:520px;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid3 .pick{padding:10px 4px;gap:6px}
 #toast{position:fixed;left:55%;top:14px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:10px;z-index:9;max-width:60vw}
 .enter{animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

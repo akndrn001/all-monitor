@@ -47,6 +47,22 @@ namespace AllMonitor
         [DllImport("user32.dll")]
         static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+
+        /// <summary>Warna bilah judul ikut tema. Windows lama mengabaikan atribut yang tidak dikenalnya.</summary>
+        void ThemeTitleBar(bool dark)
+        {
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
+            var on = dark ? 1 : 0;
+            DwmSetWindowAttribute(handle, 20, ref on, 4);          // mode gelap (Windows 10 dan 11)
+            var back = dark ? 0x301B12 : 0xFFFFFF;                 // 0x00BBGGRR, sama dengan menu samping
+            var text = dark ? 0xFFF2ED : 0x32180C;
+            DwmSetWindowAttribute(handle, 35, ref back, 4);        // warna bilah (Windows 11)
+            DwmSetWindowAttribute(handle, 36, ref text, 4);        // warna tulisan (Windows 11)
+        }
+
         public MainWindow()
         {
             Title = "All Monitor";
@@ -104,6 +120,7 @@ namespace AllMonitor
                 LoadStore();
                 RestoreBounds_();
                 var dark = store?.Saved.settings.dark == true;
+                ThemeTitleBar(dark);
                 shell.DefaultBackgroundColor = dark ? System.Drawing.Color.FromArgb(11, 18, 34) : System.Drawing.Color.FromArgb(244, 247, 254);
                 shellEnv = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppDir, "cache-tampilan"));
                 await shell.EnsureCoreWebView2Async(shellEnv);
@@ -168,6 +185,7 @@ namespace AllMonitor
             switch (type)
             {
                 case "ready": PushState(); LoadIcons(); return;
+                case "titlebar": ThemeTitleBar((bool)m["dark"]); return;
                 case "browse":
                     using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Pilih tempat menyimpan data All Monitor" })
                         if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK)

@@ -61,7 +61,11 @@ const names = page => page.$$eval('.acc .name', l => l.map(x => x.textContent));
   await p.click('[data-do=setup]');
   for (const id of ['muse', 'claude', 'chatgpt']) {
     if (id === 'muse') await p.click(`.welcome [data-p=${id}]`);
-    else { await p.click('.side [data-do=add]'); await p.click(`.dialog [data-p=${id}]`); }
+    else {
+      await p.click('.side [data-do=add]');
+      if (id === 'claude') { await sleep(1500); shot('2b-tambah-akun'); }
+      await p.click(`.dialog [data-p=${id}]`);
+    }
     await sleep(7000);
   }
   shot('2-akun');

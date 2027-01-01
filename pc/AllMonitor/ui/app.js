@@ -192,11 +192,14 @@ function setupPage() {
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 systemDark.addEventListener('change', () => render());
 const isDark = () => S.settings?.followSystem ? systemDark.matches : !!S.settings?.dark;
+let titleDark;
 const themeName = () => S.settings.followSystem ? 'ikut' : S.settings.dark ? 'gelap' : 'terang';
 
 function render() {
   if (!S || drag) return;
   document.documentElement.classList.toggle('dark', isDark());
+  // Bilah judul Windows (tombol kecilkan, perbesar, tutup) mengikuti tema aplikasi.
+  if (isDark() !== titleDark) send({ type: 'titlebar', dark: titleDark = isDark() });
   const app = $('#app');
   if (S.setup) { app.innerHTML = setupPage(); layout(); return; }
   fixSelection();
@@ -240,7 +243,7 @@ function openModal(html) {
 
 function addDialog() {
   openModal(`<h1>Tambah akun</h1><label>Nama (boleh kosong)<input class="field" id="newName" maxlength="40"></label>
-    <div>Pilih AI</div><div class="grid3">${S.platforms.map(p => `<button class="btn" data-do="create" data-p="${p.id}">${p.label}</button>`).join('')}</div>
+    <div>Pilih AI</div><div class="grid3">${S.platforms.map(p => `<button class="pick" data-do="create" data-p="${p.id}">${badge(p)}<span>${p.label}</span></button>`).join('')}</div>
     <div class="row"><span class="grow"></span><button class="btn" data-do="close">Batal</button></div>`);
 }
 function menuDialog(a) {
