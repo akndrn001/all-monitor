@@ -18,11 +18,10 @@
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Download Android APK" src="https://img.shields.io/badge/DOWNLOAD-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk"><img alt="Download Android APK" src="https://img.shields.io/badge/DOWNLOAD-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip">Windows portable (.zip)</a> ·
   <a href="https://github.com/akndrn001/all-monitor/releases">All releases</a>
 </p>
 
@@ -41,7 +40,7 @@ All Monitor is a multi-platform application for opening and managing multiple AI
 | Edition | Technology | Minimum system | Package |
 | --- | --- | --- | --- |
 | **Android** | Kotlin, Jetpack Compose, Android WebView | Android 8.0 (API 26) | APK |
-| **Windows PC** | C#, WPF, WebView2 | 64-bit Windows 10/11 | EXE installer or portable ZIP |
+| **Windows PC** | C#, WPF, WebView2 | 64-bit Windows 10/11 | EXE installer |
 
 The two editions operate independently. Account data and browser sessions are stored locally on each device; sessions are not automatically synchronized between Android and PC. This project does not operate a backend that relays user messages.
 
@@ -49,7 +48,7 @@ The two editions operate independently. Account data and browser sessions are st
 
 ### Android
 
-1. Download [AllMonitor.apk](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk).
+1. Download [AllMonitor.apk](https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk).
 2. Install it on Android 8.0 or later.
 3. Open the app, add an AI platform, and sign in.
 
@@ -57,15 +56,10 @@ The two editions operate independently. Account data and browser sessions are st
 
 **Installer (recommended)**
 
-1. Download [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe).
+1. Download [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe).
 2. Run the installer and choose a drive and data folder.
 3. Complete setup, launch All Monitor, and add accounts.
 
-**Portable (no installation)**
-
-1. Download [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip).
-2. Extract the ZIP to a folder.
-3. Run `AllMonitor.exe` from the extracted folder.
 
 Windows requires the WebView2 Runtime. It is commonly available on modern Windows systems; otherwise install the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The PC app is not digitally code-signed, so Windows SmartScreen may display a warning. Every PC package is scanned by Microsoft Defender in the build workflow.
 
@@ -160,26 +154,19 @@ cd all-monitor
 dotnet build pc/AllMonitor/AllMonitor.csproj -c Release -o out/AllMonitor
 ```
 
-The Windows workflow also builds the installer, creates a portable ZIP, runs application/installer smoke tests, scans the packages with Microsoft Defender, and generates SHA-256 checksums.
+The Windows workflow builds the EXE installer, runs application/installer smoke tests, and scans the installer with Microsoft Defender.
 
 ### Build and publish with version tags
 
-Both workflows support release publishing for version tags prefixed with `v` (for example, `v0.2`).
+Each platform has its own tag and GitHub Release:
 
-- The Android workflow builds the APK. Publishing the Android release APK requires GitHub Actions Secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
-- The Windows workflow builds `AllMonitor-Setup.exe`, `AllMonitor-PC.zip`, and `SHA256SUMS-PC.txt`, then uploads them to the GitHub Release with the same tag.
-- If `docs/release/vX.Y.md` is not available, the Windows workflow uses GitHub-generated release notes.
+- **HP/Android:** tag `hp-vX.Y`, containing only the `AllMonitor.apk` application.
+- **PC/Windows:** tag `pc-vX.Y`, containing only the `AllMonitor-Setup.exe` installer.
+- The Android workflow requires GitHub Actions Secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` to publish a signed release APK.
+- The PC workflow builds and tests the Windows installer before uploading it to the PC release.
 - Builds from the `main` branch create Actions artifacts for testing; they do not replace files in a stable release.
 
-The current release tag when this documentation was updated is `v0.1`. It already includes the Android APK, Windows installer, portable ZIP, and Windows checksums.
-
-To verify the installer checksum after downloading:
-
-```powershell
-certutil -hashfile AllMonitor-Setup.exe SHA256
-```
-
-Compare the output with the `AllMonitor-Setup.exe` entry in [SHA256SUMS-PC.txt](https://github.com/akndrn001/all-monitor/releases/latest/download/SHA256SUMS-PC.txt).
+Initial releases are available at [hp-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/hp-v0.1) for Android and [pc-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/pc-v0.1) for Windows. Each release page contains only its platform's application file.
 
 ## License and trademarks
 
