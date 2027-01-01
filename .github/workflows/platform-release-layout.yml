@@ -32,7 +32,8 @@ jobs:
           test -s "$APK"
 
           # Tag HP baru menunjuk ke commit sumber yang sama dengan v0.1 lama.
-          ANDROID_COMMIT="$(git rev-parse 'v0.1^{commit}')"
+          git fetch origin main --quiet
+          ANDROID_COMMIT="$(git rev-parse 'origin/main^{commit}')"
           if ! git ls-remote --exit-code --tags origin refs/tags/hp-v0.1 >/dev/null 2>&1; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
