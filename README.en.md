@@ -1,38 +1,29 @@
 <div align="center">
 
-<img src="docs/brand.svg" alt="All Monitor" width="84" height="84">
+<img src="docs/brand.svg" alt="All Monitor" width="88" height="88">
 
 # All Monitor
 
+**Manage multiple AI accounts in one place on Android and Windows.**
+
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/android.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/android.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
-  <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-0A55D9?style=flat">
-  <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat&logo=android&logoColor=white">
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white">
-  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat&logo=jetpackcompose&logoColor=white">
-  <img alt="AndroidX WebKit" src="https://img.shields.io/badge/AndroidX-WebKit-3DDC84?style=flat&logo=android&logoColor=white">
-  <a href="LICENSE"><img alt="Apache License 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
+  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/android.yml"><img alt="Android build" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/android.yml?branch=main&label=Android%20build&logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/pc.yml"><img alt="Windows build" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/pc.yml?branch=main&label=Windows%20build&logo=githubactions&logoColor=white"></a>
+  <img alt="Latest release" src="https://img.shields.io/github/v/release/akndrn001/all-monitor?label=release&color=0A55D9">
+  <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
 </p>
 
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Download latest APK" src="https://img.shields.io/badge/DOWNLOAD%20APK-LATEST%20RELEASE-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe"><img alt="Download PC version" src="https://img.shields.io/badge/DOWNLOAD%20PC-WINDOWS-0A55D9?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Download Android APK" src="https://img.shields.io/badge/DOWNLOAD-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
-
-<p><strong>All your AI accounts in one Android app.</strong><br>
-Manage multiple accounts, swipe between them, and monitor device usage.</p>
-
 <p>
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#architecture-overview">Architecture</a> ·
-  <a href="#usage">Usage</a> ·
-  <a href="#limitations-and-compatibility">Limitations</a> ·
-  <a href="#privacy-and-security">Privacy &amp; security</a> ·
-  <a href="#development">Development</a> ·
-  <a href="#license-and-trademarks">License</a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip">Windows portable (.zip)</a> ·
+  <a href="https://github.com/akndrn001/all-monitor/releases">All releases</a>
 </p>
 
 </div>
@@ -41,229 +32,154 @@ Manage multiple accounts, swipe between them, and monitor device usage.</p>
 
 ![All Monitor overview](docs/hero.en.svg)
 
-<p align="center"><sub>Original documentation illustration, not a live screenshot of the application.</sub></p>
+<p align="center"><sub>Documentation illustration, not a live application screenshot.</sub></p>
 
-> [!IMPORTANT]
-> **Login and session compatibility.** Google restricts Google Account sign-in through WebView, so “Continue with Google” may be rejected in Gemini, Flow, or other services. Per-account session isolation also depends on Android System WebView supporting the Multi-Profile feature on the device.
+## About
 
-## Overview
+All Monitor is a multi-platform application for opening and managing multiple AI service accounts in one interface. It is available in two editions:
 
-All Monitor is an Android application built with Kotlin and Jetpack Compose for managing multiple AI service accounts in one place. Each account opens through an in-app WebView; this project does not operate a backend server.
+| Edition | Technology | Minimum system | Package |
+| --- | --- | --- | --- |
+| **Android** | Kotlin, Jetpack Compose, Android WebView | Android 8.0 (API 26) | APK |
+| **Windows PC** | C#, WPF, WebView2 | 64-bit Windows 10/11 | EXE installer or portable ZIP |
 
-| Area | Purpose |
-| --- | --- |
-| **Home** | Add AI accounts, name profiles, change avatars, swipe between them, and enable or disable accounts. |
-| **Monitor** | Inspect device RAM, app heap, WebView profile storage, active tabs, and connection-check latency. |
-| **Muse** | Read Weekly and Additional quota information from Muse when the account is signed in and the data can be recognized. |
-| **Settings** | Change the theme, card sound effects, background message monitoring, and manage active WebView tabs. |
+The two editions operate independently. Account data and browser sessions are stored locally on each device; sessions are not automatically synchronized between Android and PC. This project does not operate a backend that relays user messages.
 
-## Quick start
+## Download and install
 
-1. Open this repository's [Releases page](https://github.com/akndrn001/all-monitor/releases).
-2. Download the APK from the **Assets** section of an available release.
-3. Install it on Android 8.0 (API 26) or later.
-4. Open All Monitor, choose an AI platform, name the profile, and sign in through the available page.
+### Android
 
-When no release is available, use the [Actions tab](https://github.com/akndrn001/all-monitor/actions) to inspect APK build artifacts. Actions artifacts are temporary and are different from APK files published on GitHub Releases.
+1. Download [AllMonitor.apk](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk).
+2. Install it on Android 8.0 or later.
+3. Open the app, add an AI platform, and sign in.
 
-## PC version (Windows)
+### Windows PC
 
-1. Download and run [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe).
-2. Choose a drive (D:, E:, and so on) and a data folder, then click **Pasang** (Install).
-3. Open All Monitor and add accounts.
+**Installer (recommended)**
 
-No install: download [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip) and extract it.
+1. Download [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe).
+2. Run the installer and choose a drive and data folder.
+3. Complete setup, launch All Monitor, and add accounts.
 
-If Windows shows a SmartScreen warning, choose **More info → Run anyway** (the app is not code signed). Requires 64-bit Windows 10/11 with Microsoft Edge WebView2 Runtime, which is usually preinstalled.
+**Portable (no installation)**
 
-Features: multiple accounts with separate logins, split view, drag to reorder, `Ctrl+1…9` and `Ctrl+K`, a new chat on every account switch (except Muse), dark mode, Muse quota and cache cleaning.
+1. Download [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip).
+2. Extract the ZIP to a folder.
+3. Run `AllMonitor.exe` from the extracted folder.
 
-The window fits your screen, and the sidebar collapses on narrow windows.
+Windows requires the WebView2 Runtime. It is commonly available on modern Windows systems; otherwise install the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The PC app is not digitally code-signed, so Windows SmartScreen may display a warning. Every PC package is scanned by Microsoft Defender in the build workflow.
 
-To update, close the app and run the new installer. Your data folder is kept.
-
-**Uninstall:** Windows Settings → Apps → All Monitor → Uninstall. Keep **Hapus semua data akun** (delete all account data) checked to leave nothing behind, or uncheck it to keep your logins.
-
-**File safety:** every build is scanned with Microsoft Defender in GitHub Actions. Verify your download against [SHA256SUMS-PC.txt](https://github.com/akndrn001/all-monitor/releases/latest/download/SHA256SUMS-PC.txt) using `certutil -hashfile AllMonitor-Setup.exe SHA256`.
+To update the PC edition, close the app and run the latest installer. Your selected data folder is preserved. During uninstall, you can choose whether account data should be deleted or kept.
 
 ## Features
 
 ### Account management
 
-- Supports **13 AI platforms**: Muse, Claude, Gemini, ChatGPT, Dola, Flow, Grok, DeepSeek, Perplexity, Qwen, Kimi, Copilot, and Manus.
-- Each profile has a name, platform, avatar, usage history, and enabled/disabled state.
-- Swipe account cards to switch profiles or open a card to continue its WebView session.
-- The **on/off** switch stops an account's WebView without deleting its profile. Login data remains stored unless the session is reset or the profile is deleted.
-- Account profiles and metadata are stored locally in the app's private storage.
+- Supports 13 platforms: **Muse, Claude, Gemini, ChatGPT, Dola, Flow, Grok, DeepSeek, Perplexity, Qwen, Kimi, Copilot, and Manus**.
+- Each account has its own profile and browser session.
+- Add, rename, reorder, enable/disable, reset sessions, or delete profiles.
+- Disabled accounts do not need to be deleted; their login data remains until the session is reset or the profile is removed.
 
-### Device monitoring
+### Windows-specific features
 
-- **Device RAM:** overall device memory usage.
-- **App heap:** the All Monitor process heap, not a separate measurement of WebView RAM.
-- **Profile storage:** an estimated size of WebView data, cache, and application files calculated by the app.
-- **Active tabs:** the number of running WebViews; Monitor displays the count against a 6-tab capacity.
-- **Connectivity:** checks <code>google.com/generate_204</code>; the reported latency is not a Muse-server-specific measurement.
+- Open multiple accounts at the same time in split view.
+- Reorder accounts with drag-and-drop.
+- Keyboard shortcuts: `Ctrl+1…9` to select an account and `Ctrl+K` to search.
+- Per-account zoom controls.
+- Light, dark, or Windows-following theme.
+- Choose a data folder location, including a drive other than C:.
+- Cache manager, downloads, session reset, and uninstall options.
 
-### Muse integration
+### Monitoring and Muse
 
-- Reads Weekly and Additional usage percentages when quota data is available.
-- Saves retrieved values and synchronization time to the account profile.
-- Shows incoming-message badges and supported shortcuts to Chats, Search, and Settings.
+- **Android:** monitor device RAM, app heap, estimated WebView profile storage, active tabs, and connection-check latency.
+- **Windows:** monitor running pages, application memory usage, data-folder size, and account status.
+- **Muse:** read Weekly and Additional/Permanent quota information when the page data format is available, and store the synchronization time.
 
-### UI and convenience
+Monitoring values on Android and Windows come from different measurement sources. Connection latency is a connectivity check, not a measurement specific to an AI provider's server.
 
-- Light, dark, or system theme.
-- Lightweight sound effects when swiping account cards.
-- Background message monitoring for WebViews that remain active.
-- GitHub update checks can be enabled by setting the build property <code>update.repo</code>.
+## Compatibility notes
 
-## Architecture overview
-
-<pre><code>All Monitor (Android)
-├── Jetpack Compose
-│   ├── Home
-│   ├── Monitor
-│   └── Settings
-├── AccountRepository
-│   └── Local profile metadata and preferences
-├── MuseWebViewManager
-│   └── WebView sessions and browser profiles
-└── TelemetryCollector
-    └── RAM, heap, storage, WebView, connectivity</code></pre>
-
-- **UI:** Jetpack Compose and Material 3.
-- **Web sessions:** Android WebView with AndroidX WebKit. Isolated profiles are used when the device supports <code>MULTI_PROFILE</code>.
-- **Storage:** SharedPreferences and the app's private directories; web session data is managed by WebView.
-
-## Usage
-
-### 1. Add an account
-
-1. Tap the add button on the Home page.
-2. Choose one of the 13 AI platforms.
-3. Enter a profile name and choose an avatar style.
-4. Open the login page and sign in using a method supported by that website.
-
-### 2. Manage multiple accounts
-
-- Swipe cards to switch accounts.
-- Open a card to enter its WebView session.
-- Use the on/off switch to stop or enable account loading.
-- Open account details to rename, change the avatar, reset the session, or delete the profile.
-
-**Note:** resetting a session removes that profile's login data and requires signing in again. Deleting a profile also removes its related session data from the device.
-
-### 3. Monitor the device
-
-Open the **Monitor** tab to view RAM, app heap, WebView storage, active account count, and connection-check status. Use the refresh control to collect a new snapshot.
-
-## Limitations and compatibility
-
-| Condition | Impact |
-| --- | --- |
-| Android below 8.0 | Not supported by the current app configuration. |
-| WebView does not support Multi-Profile | Cookie/session isolation between accounts cannot be guaranteed. |
-| Google sign-in inside WebView | May be rejected by Google policy. Use another sign-in method offered by the service. |
-| AI service restrictions | Some providers may restrict automation or account use through WebView. |
-| Muse quota parsing | May fail if Muse changes its page, endpoint, or data format. |
+- Google sign-in through WebView may be rejected by Google's policies. Use another sign-in method offered by the service.
+- Android cookie/session isolation depends on Android System WebView supporting Multi-Profile.
+- The Windows edition requires the WebView2 Runtime.
+- AI service websites may change their pages or login flows, which can require app updates.
+- Muse quota parsing may fail if its page, endpoint, or data structure changes.
+- Usage limits, features, and service availability are controlled by each AI provider.
 
 ## Privacy and security
 
-- **No project backend:** messages are not routed through an All Monitor server.
-- **On-device sessions:** cookies, browser profiles, cache, and account metadata are managed in the private storage of the Android app.
-- **Android permissions:** the app uses internet access, notifications, and a FileProvider for update installation.
-- **Build credentials:** never commit keystores, passwords, tokens, or secret files to the repository. Use GitHub Actions Secrets for release signing keys.
-
-Do not submit confidential information to AI services unless you understand the provider's privacy and data-handling policies.
+- Profiles, preferences, cookies, cache, and browser sessions are managed in the app's local storage.
+- No All Monitor backend server relays user conversations to AI providers.
+- Android and PC data remain separate; the app does not synchronize them.
+- Resetting a session or deleting a profile can remove associated login data. Review confirmation prompts before proceeding.
+- Do not enter passwords, tokens, or confidential information into untrusted AI services.
 
 ## Development
 
-### Requirements
-
-- JDK 17
-- Android SDK with Android 34 platform
-- Android Gradle Plugin and dependencies specified in the project configuration
-
-### Build locally
-
-<pre><code>git clone https://github.com/akndrn001/all-monitor.git
-cd all-monitor/android
-
-# Build debug APK
-./gradlew assembleDebug
-
-# Build release APK
-./gradlew assembleRelease</code></pre>
-
-APK output directories:
-
-<pre><code>android/app/build/outputs/apk/debug/
-android/app/build/outputs/apk/release/</code></pre>
-
-On Windows, use <code>gradlew.bat</code> instead of <code>./gradlew</code>.
-
-### GitHub Actions build and release
-
-The [Build APK](.github/workflows/android.yml) workflow runs on pushes and can also be started manually from GitHub Actions.
-
-- The build creates a release APK and uploads it as an Actions artifact.
-- Tags prefixed with <code>v</code> run the GitHub Release publishing step.
-- Publishing a release requires the GitHub Actions Secrets <code>KEYSTORE_BASE64</code> and <code>KEYSTORE_PASSWORD</code>, matching the workflow configuration.
-- Without a fixed keystore, normal builds use debug signing; the release workflow stops publishing so a release APK is not signed with a temporary key.
-
-To publish the current app version <code>0.1</code> from a local repository clone, create and push the <code>v0.1</code> tag after both GitHub Actions Secrets above are configured:
-
-<pre><code>git tag -a v0.1 -m "All Monitor v0.1"
-git push origin v0.1</code></pre>
-
-The workflow then reads release notes from <code>docs/release/v0.1.md</code> and uploads <code>AllMonitor.apk</code> to GitHub Releases.
-
-To enable update checks from inside the app, set the following Gradle property for this repository:
-
-<pre><code>update.repo=akndrn001/all-monitor</code></pre>
-
-Without this property, the in-app update checker has no repository target.
-
-### Tech stack
-
-| Technology | Role |
-| --- | --- |
-| Kotlin | Primary programming language |
-| Jetpack Compose | Android UI |
-| Material 3 | UI components |
-| AndroidX WebKit | Modern WebView features and Multi-Profile support |
-| Android WebView | Hosts AI service websites |
-| Kotlin Coroutines | Asynchronous tasks and session management |
-| GitHub Actions | APK builds and release publishing |
-
 ### Repository structure
 
-<pre><code>.
+```text
+.
 ├── .github/
+│   ├── pc-test/                 # Automated Windows app tests
 │   └── workflows/
-│       ├── android.yml
-│       └── pc.yml
-├── android/              # phone app
-│   ├── app/src/main/
-│   │   ├── java/com/allmonitor/app/
-│   │   └── res/
-│   └── gradle/
-├── pc/                   # Windows app
-│   └── AllMonitor/
-│       ├── ui/
-│       ├── MainWindow.cs
-│       └── Data.cs
+│       ├── android.yml          # APK build and release
+│       └── pc.yml               # Windows build and release
+├── android/                     # Android application
+├── pc/
+│   ├── AllMonitor/              # Windows application
+│   │   ├── ui/                  # HTML/CSS/JavaScript interface
+│   │   ├── MainWindow.cs
+│   │   └── Data.cs
+│   └── Setup/                   # Windows installer
 ├── docs/
 ├── LICENSE
 ├── README.md
-└── README.en.md</code></pre>
+└── README.en.md
+```
 
-### Contributing
+### Build Android
 
-1. Fork the repository and create a branch for your changes.
-2. Keep UI, account management, WebView, and monitoring modules separated.
-3. Run <code>./gradlew assembleDebug</code> before opening a pull request.
-4. Include reproduction steps for bug fixes and describe any impact on account sessions.
+Requirements: JDK 17 and Android SDK versions specified by the project configuration.
+
+```bash
+git clone https://github.com/akndrn001/all-monitor.git
+cd all-monitor/android
+./gradlew assembleDebug
+./gradlew assembleRelease
+```
+
+### Build Windows
+
+Requirements: Windows, .NET 8 SDK, and project dependencies.
+
+```powershell
+git clone https://github.com/akndrn001/all-monitor.git
+cd all-monitor
+dotnet build pc/AllMonitor/AllMonitor.csproj -c Release -o out/AllMonitor
+```
+
+The Windows workflow also builds the installer, creates a portable ZIP, runs application/installer smoke tests, scans the packages with Microsoft Defender, and generates SHA-256 checksums.
+
+### Build and publish with version tags
+
+Both workflows support release publishing for version tags prefixed with `v` (for example, `v0.2`).
+
+- The Android workflow builds the APK. Publishing the Android release APK requires GitHub Actions Secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
+- The Windows workflow builds `AllMonitor-Setup.exe`, `AllMonitor-PC.zip`, and `SHA256SUMS-PC.txt`, then uploads them to the GitHub Release with the same tag.
+- If `docs/release/vX.Y.md` is not available, the Windows workflow uses GitHub-generated release notes.
+- Builds from the `main` branch create Actions artifacts for testing; they do not replace files in a stable release.
+
+The current release tag when this documentation was updated is `v0.1`. It already includes the Android APK, Windows installer, portable ZIP, and Windows checksums.
+
+To verify the installer checksum after downloading:
+
+```powershell
+certutil -hashfile AllMonitor-Setup.exe SHA256
+```
+
+Compare the output with the `AllMonitor-Setup.exe` entry in [SHA256SUMS-PC.txt](https://github.com/akndrn001/all-monitor/releases/latest/download/SHA256SUMS-PC.txt).
 
 ## License and trademarks
 
