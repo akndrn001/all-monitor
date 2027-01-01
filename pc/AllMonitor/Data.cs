@@ -61,6 +61,10 @@ namespace AllMonitor
         public bool dark;
         public bool newChat = true;
         public int limit = 5;
+        public bool mini;
+        // Ukuran dan posisi jendela terakhir
+        public double winX, winY, winW, winH;
+        public bool winMax;
     }
 
     public class Saved
@@ -83,6 +87,8 @@ namespace AllMonitor
             Dir = dir;
             Directory.CreateDirectory(BrowserDir);
             Directory.CreateDirectory(DownloadDir);
+            // Penanda: uninstall hanya menghapus isi folder yang benar-benar dibuat All Monitor.
+            File.WriteAllText(Path.Combine(Dir, "all-monitor-data.txt"), "Folder data All Monitor");
             if (!File.Exists(File_)) return;
             try
             {

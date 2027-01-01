@@ -5,7 +5,7 @@
 # All Monitor
 
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/build.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/build.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/android.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/android.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
   <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-0A55D9?style=flat">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat&logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white">
@@ -78,7 +78,13 @@ If Windows shows a SmartScreen warning, choose **More info → Run anyway** (the
 
 Features: multiple accounts with separate logins, split view, drag to reorder, `Ctrl+1…9` and `Ctrl+K`, a new chat on every account switch (except Muse), dark mode, Muse quota and cache cleaning.
 
+The window fits your screen, and the sidebar collapses on narrow windows.
+
 To update, close the app and run the new installer. Your data folder is kept.
+
+**Uninstall:** Windows Settings → Apps → All Monitor → Uninstall. Keep **Hapus semua data akun** (delete all account data) checked to leave nothing behind, or uncheck it to keep your logins.
+
+**File safety:** every build is scanned with Microsoft Defender in GitHub Actions. Verify your download against [SHA256SUMS-PC.txt](https://github.com/akndrn001/all-monitor/releases/latest/download/SHA256SUMS-PC.txt) using `certutil -hashfile AllMonitor-Setup.exe SHA256`.
 
 ## Features
 

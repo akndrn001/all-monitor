@@ -36,7 +36,7 @@ namespace AllMonitor
         List<Pane> panes = new List<Pane>();
         CoreWebView2Environment shellEnv, accountEnv;
         Store store;
-        long dirBytes;
+        long dirBytes, memory;
 
         static readonly string AppDir = AppDomain.CurrentDomain.BaseDirectory;
         static readonly string ConfigFile = Path.Combine(AppDir, "folder-data.txt");
@@ -49,15 +49,51 @@ namespace AllMonitor
         public MainWindow()
         {
             Title = "All Monitor";
-            Width = 1280; Height = 820; MinWidth = 980; MinHeight = 620;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            FitScreen();
             var icon = Process.GetCurrentProcess().MainModule.FileName;
             using (var i = System.Drawing.Icon.ExtractAssociatedIcon(icon))
                 Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(i.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             root.Children.Add(shell);
             Content = root;
             Loaded += async (s, e) => await Start();
-            Closing += (s, e) => store?.Save();
+            Closing += (s, e) => { RememberBounds(); store?.Save(); };
+        }
+
+        /// <summary>Ukuran awal mengikuti layar: tidak memenuhi layar besar, penuh di layar kecil.</summary>
+        void FitScreen()
+        {
+            var area = SystemParameters.WorkArea;
+            MinWidth = Math.Min(760, area.Width);
+            MinHeight = Math.Min(500, area.Height);
+            Width = Math.Max(MinWidth, Math.Min(1360, area.Width * 0.84));
+            Height = Math.Max(MinHeight, Math.Min(860, area.Height * 0.88));
+            Left = area.Left + (area.Width - Width) / 2;
+            Top = area.Top + (area.Height - Height) / 2;
+            if (area.Width < 1280 || area.Height < 720) WindowState = WindowState.Maximized;
+        }
+
+        void RestoreBounds_()
+        {
+            var s = store?.Saved.settings;
+            if (s == null) return;
+            var area = SystemParameters.WorkArea;
+            // Pakai posisi lama hanya kalau masih muat di layar sekarang (monitor bisa berganti).
+            if (s.winW >= MinWidth && s.winH >= MinHeight && s.winW <= area.Width && s.winH <= area.Height &&
+                s.winX >= area.Left && s.winY >= area.Top && s.winX + s.winW <= area.Right + 8 && s.winY + s.winH <= area.Bottom + 8)
+            {
+                Left = s.winX; Top = s.winY; Width = s.winW; Height = s.winH;
+                WindowState = s.winMax ? WindowState.Maximized : WindowState.Normal;
+            }
+            else if (s.winMax) WindowState = WindowState.Maximized;
+        }
+
+        void RememberBounds()
+        {
+            var s = store?.Saved.settings;
+            if (s == null) return;
+            var b = RestoreBounds;
+            if (!b.IsEmpty) { s.winX = b.Left; s.winY = b.Top; s.winW = b.Width; s.winH = b.Height; }
+            s.winMax = WindowState == WindowState.Maximized;
         }
 
         async Task Start()
@@ -65,6 +101,9 @@ namespace AllMonitor
             try
             {
                 LoadStore();
+                RestoreBounds_();
+                var dark = store?.Saved.settings.dark == true;
+                shell.DefaultBackgroundColor = dark ? System.Drawing.Color.FromArgb(11, 18, 34) : System.Drawing.Color.FromArgb(244, 247, 254);
                 shellEnv = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppDir, "cache-tampilan"));
                 await shell.EnsureCoreWebView2Async(shellEnv);
             }
@@ -83,6 +122,11 @@ namespace AllMonitor
             core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + UiHost + "/")) e.Cancel = true; };
             core.NewWindowRequested += (s, e) => e.Handled = true;
             core.WebMessageReceived += OnShellMessage;
+            core.ProcessFailed += (s, e) =>
+            {
+                Log.Write("Proses menu berhenti: " + e.ProcessFailedKind);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload();
+            };
             shell.PreviewKeyDown += OnKey;
             core.Navigate("https://" + UiHost + "/index.html");
         }
@@ -133,6 +177,7 @@ namespace AllMonitor
                     if (!Path.IsPathRooted(dir)) { Toast("Tulis alamat folder lengkap, misalnya D:\\AllMonitor\\Data"); return; }
                     store = new Store(dir);
                     File.WriteAllText(ConfigFile, dir, Encoding.UTF8);
+                    RememberFolder(store.Dir);
                     PushState();
                     return;
             }
@@ -195,9 +240,10 @@ namespace AllMonitor
                     if (m.ContainsKey("dark")) store.Saved.settings.dark = (bool)m["dark"];
                     if (m.ContainsKey("newChat")) store.Saved.settings.newChat = (bool)m["newChat"];
                     if (m.ContainsKey("limit")) store.Saved.settings.limit = Math.Max(2, Math.Min(8, Convert.ToInt32(m["limit"])));
+                    if (m.ContainsKey("mini")) store.Saved.settings.mini = (bool)m["mini"];
                     Trim();
                     break;
-                case "monitor": await MeasureDir(); break;
+                case "monitor": MeasureMemory(); await MeasureDir(); break;
                 case "clearcache": await ClearCache(); break;
                 case "quota": if (account != null) await SyncQuota(account); return;
                 case "openfolder":
@@ -206,6 +252,7 @@ namespace AllMonitor
                 case "changefolder":
                     if (MessageBox.Show("Aplikasi akan ditutup. Saat dibuka lagi, Anda bisa memilih folder data baru. Data lama tidak dipindah atau dihapus.",
                             "Ganti folder data", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                    RememberFolder(store.Dir);
                     File.Delete(ConfigFile);
                     Close();
                     return;
@@ -216,20 +263,19 @@ namespace AllMonitor
 
         void Saved_() { store.Save(); PushState(); }
 
+        /// <summary>Catat setiap folder data yang pernah dipakai, supaya uninstall bisa membersihkannya.</summary>
+        static void RememberFolder(string dir)
+        {
+            var file = Path.Combine(AppDir, "folder-data-lama.txt");
+            var known = File.Exists(file) ? File.ReadAllLines(file, Encoding.UTF8).ToList() : new List<string>();
+            if (!known.Contains(dir, StringComparer.OrdinalIgnoreCase)) File.AppendAllText(file, dir + Environment.NewLine, Encoding.UTF8);
+        }
+
         void Post(object message) => shell.CoreWebView2?.PostWebMessageAsJson(json.Serialize(message));
         void Toast(string text) => Post(new { type = "toast", text });
 
         void PushState()
         {
-            long memory = 0;
-            var pids = new HashSet<int> { Process.GetCurrentProcess().Id };
-            foreach (var env in new[] { shellEnv, accountEnv })
-                if (env != null)
-                    foreach (var info in env.GetProcessInfos()) pids.Add(info.ProcessId);
-            foreach (var pid in pids)
-                try { using (var pr = Process.GetProcessById(pid)) memory += pr.PrivateMemorySize64; }
-                catch (ArgumentException) { /* proses sudah selesai */ }
-
             Post(new
             {
                 type = "state",
@@ -456,6 +502,19 @@ namespace AllMonitor
             }
             await MeasureDir();
             Toast("Cache dibersihkan. Login tetap tersimpan.");
+        }
+
+        void MeasureMemory()
+        {
+            var total = 0L;
+            var pids = new HashSet<int> { Process.GetCurrentProcess().Id };
+            foreach (var env in new[] { shellEnv, accountEnv })
+                if (env != null)
+                    foreach (var info in env.GetProcessInfos()) pids.Add(info.ProcessId);
+            foreach (var pid in pids)
+                try { using (var pr = Process.GetProcessById(pid)) total += pr.PrivateMemorySize64; }
+                catch (ArgumentException) { /* proses sudah selesai */ }
+            memory = total;
         }
 
         async Task MeasureDir()

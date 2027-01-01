@@ -46,9 +46,42 @@ $u = Start-Process $Setup -ArgumentList '/silent', "/dir=$dir" -PassThru -Wait
 Check ($u.ExitCode -eq 0) 'perbarui berhasil'
 Check (Test-Path "$dir\Data\penanda.txt") 'data tetap setelah perbarui'
 
+function Leftovers {
+  $found = @()
+  foreach ($x in @($dir, $key, "$env:TEMP\AllMonitor-copot.exe",
+      "$([Environment]::GetFolderPath('Programs'))\All Monitor.lnk", "$([Environment]::GetFolderPath('DesktopDirectory'))\All Monitor.lnk")) {
+    if (Test-Path $x) { $found += $x }
+  }
+  return $found
+}
+
+# copot sambil menyimpan data
 Start-Process "$dir\Uninstall.exe" -ArgumentList '/uninstall', '/silent'
-Start-Sleep 15
+Start-Sleep 20
 Check (-not (Test-Path "$dir\AllMonitor.exe")) 'aplikasi terhapus'
 Check (-not (Test-Path $key)) 'daftar Windows terhapus'
-Check (Test-Path "$dir\Data\penanda.txt") 'data akun tidak ikut terhapus'
+Check (Test-Path "$dir\Data\penanda.txt") 'data disimpan bila diminta'
+Check (-not (Test-Path "$env:TEMP\AllMonitor-copot.exe")) 'salinan sementara terhapus'
+
+# pasang lagi, lalu copot bersih lewat jendela copot
+$u = Start-Process $Setup -ArgumentList '/silent', "/dir=$dir" -PassThru -Wait
+Check ($u.ExitCode -eq 0) 'pasang lagi berhasil'
+Check ((Get-ItemProperty $key).InstallLocation -eq $dir) 'pasang lagi di folder yang sama'
+Check (Test-Path "$dir\Data\penanda.txt") 'data lama dipakai lagi'
+Remove-Item "$dir\Data\penanda.txt"
+$a = Start-Process "$dir\AllMonitor.exe" -PassThru; Start-Sleep 10
+$a.CloseMainWindow() | Out-Null; Start-Sleep 3
+Start-Process "$dir\Uninstall.exe" -ArgumentList '/uninstall'
+Start-Sleep 8
+Shot 'i4-copot'
+$c = Get-Process AllMonitor-copot
+$w = [System.Windows.Automation.AutomationElement]::FromHandle($c.MainWindowHandle)
+Press $w 'copot'
+Start-Sleep 20
+Shot 'i5-dicopot'
+Press $w 'copot'   # tombol "Selesai"
+Start-Sleep 10
+$left = Leftovers
+if ($left) { Get-ChildItem $dir -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 -ExpandProperty FullName | Write-Host }
+Check (-not $left) "tidak ada sisa ($($left -join ', '))"
 Write-Host 'LULUS INSTALLER'

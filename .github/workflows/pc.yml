@@ -33,6 +33,19 @@ jobs:
           path: |
             AllMonitor-PC.zip
             AllMonitor-Setup.exe
+      - name: Pindai dengan Microsoft Defender
+        shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          Set-Service WinDefend -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service WinDefend -ErrorAction SilentlyContinue
+          & $mp -SignatureUpdate
+          foreach ($f in 'AllMonitor-Setup.exe', 'AllMonitor-PC.zip') {
+            & $mp -Scan -ScanType 3 -File "$pwd\$f" -DisableRemediation
+            if ($LASTEXITCODE -ne 0) { "::error::Defender menandai $f (kode $LASTEXITCODE)"; exit 1 }
+            "::notice::Defender bersih: $f"
+          }
+          Get-FileHash AllMonitor-Setup.exe, AllMonitor-PC.zip | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS-PC.txt
       - name: Uji jalankan aplikasi
         shell: pwsh
         run: |
@@ -68,4 +81,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view v0.1 >/dev/null 2>&1 || exit 0
-          gh release upload v0.1 AllMonitor-PC.zip AllMonitor-Setup.exe --clobber
+          gh release upload v0.1 AllMonitor-PC.zip AllMonitor-Setup.exe SHA256SUMS-PC.txt --clobber

@@ -43,18 +43,30 @@ namespace AllMonitorSetup
             if (dir == null)
             {
                 // Berkas yang sedang berjalan tidak bisa dihapus: lanjutkan dari salinan di folder sementara.
-                dir = Path.GetDirectoryName(self);
-                if (!silent && MessageBox.Show("Copot All Monitor dari " + dir + "?\n\nFolder data (login akun) tidak dihapus.",
-                        "All Monitor", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return 0;
                 var copy = Path.Combine(Path.GetTempPath(), "AllMonitor-copot.exe");
                 File.Copy(self, copy, true);
-                Process.Start(new ProcessStartInfo(copy, "/uninstall \"/dir=" + dir + "\"" + (silent ? " /silent" : "")) { UseShellExecute = false });
+                var pass = string.Join(" ", args.Where(a => a.StartsWith("/")));
+                Process.Start(new ProcessStartInfo(copy, pass + " \"/dir=" + Path.GetDirectoryName(self) + "\"") { UseShellExecute = false });
                 return 0;
             }
-            System.Threading.Thread.Sleep(1500);
-            Installer.Uninstall(dir);
-            if (!silent) MessageBox.Show("All Monitor sudah dicopot. Folder data tetap ada.", "All Monitor");
-            return 0;
+            try
+            {
+                System.Threading.Thread.Sleep(1500);
+                if (silent)
+                    return Installer.Uninstall(dir, args.Contains("/hapusdata"), args.Contains("/hapusdata")).Count == 0 ? 0 : 2;
+                new Application().Run(new UninstallWindow(dir));
+                return 0;
+            }
+            finally { RemoveSelfLater(self); }
+        }
+
+        /// <summary>Salinan di folder sementara ikut dihapus setelah proses ini selesai.</summary>
+        static void RemoveSelfLater(string self)
+        {
+            Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 4 >nul & del /f /q \"" + self + "\"")
+            {
+                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath()
+            });
         }
     }
 }
