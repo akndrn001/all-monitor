@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
-  <title id="title">Windows PC</title>
-  <rect x="8" y="10" width="80" height="58" rx="8" fill="#0878D1"/>
-  <path d="M45 19 18 23v17h27V19Zm6 0v21h27V16l-27 3ZM18 46v17l27 4V46H18Zm33 0v22l27 4V46H51Z" fill="#fff"/>
-  <path d="M39 76h18l4 7H35l4-7Z" fill="#64748b"/>
-  <rect x="27" y="83" width="42" height="5" rx="2.5" fill="#94a3b8"/>
-</svg>
