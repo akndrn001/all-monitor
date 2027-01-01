@@ -5,7 +5,6 @@
 # All Monitor
 
 **Manage multiple AI accounts in one place on Android and Windows.**
- 
 
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
