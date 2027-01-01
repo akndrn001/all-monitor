@@ -2,7 +2,7 @@ name: Build PC (Windows)
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'pc-release/**']
     tags: ['v*']
     paths: ['pc/**', '.github/workflows/pc.yml', '.github/pc-test/**']
   workflow_dispatch:
@@ -70,24 +70,48 @@ jobs:
             SHA256SUMS-PC.txt
           if-no-files-found: warn
 
-      - name: Unggah aset Windows ke GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Terbitkan tag dan rilis PC khusus atau lampirkan ke rilis aplikasi
+        if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/pc-release/')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           export GH_REPO="$GITHUB_REPOSITORY"
-          TAG="$GITHUB_REF_NAME"
-          NOTES="docs/release/$TAG.md"
 
-          # Android dan Windows dapat membuat release untuk tag yang sama.
-          # Jika belum ada, Windows membuat release agar aset PC tetap dapat diterbitkan.
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            if [ -f "$NOTES" ]; then
-              gh release create "$TAG" --title "All Monitor $TAG" --notes-file "$NOTES" --verify-tag                 || gh release view "$TAG" >/dev/null
-            else
-              gh release create "$TAG" --title "All Monitor $TAG" --generate-notes --verify-tag                 || gh release view "$TAG" >/dev/null
+          if [[ "$GITHUB_REF" == refs/heads/pc-release/* ]]; then
+            VERSION="${GITHUB_REF_NAME##*/}"
+            TAG="pc-$VERSION"
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "::error::Tag $TAG sudah ada. Tidak akan menimpa rilis yang sudah diterbitkan."
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" "$GITHUB_SHA" -m "All Monitor PC $VERSION"
+            git push origin "refs/tags/$TAG"
+            gh release create "$TAG" \
+              --title "All Monitor PC $VERSION" \
+              --prerelease \
+              --verify-tag \
+              --notes "## All Monitor PC $VERSION
+
+          Rilis khusus aplikasi Windows 64-bit.
+
+          - **Installer:** AllMonitor-Setup.exe
+          - **Portable:** AllMonitor-PC.zip
+          - **Checksum:** SHA256SUMS-PC.txt
+
+          Membutuhkan Windows 10/11 64-bit dan Microsoft Edge WebView2 Runtime."
+          else
+            TAG="$GITHUB_REF_NAME"
+            NOTES="docs/release/$TAG.md"
+            if ! gh release view "$TAG" >/dev/null 2>&1; then
+              if [ -f "$NOTES" ]; then
+                gh release create "$TAG" --title "All Monitor $TAG" --notes-file "$NOTES" --verify-tag
+              else
+                gh release create "$TAG" --title "All Monitor $TAG" --generate-notes --verify-tag
+              fi
             fi
           fi
 
