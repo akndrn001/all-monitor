@@ -1,0 +1,3 @@
+Dedicated Windows release request: pc-v0.1
+
+This file triggers the Windows release workflow for the standalone PC version. The workflow builds, scans, tests, creates the pc-v0.1 Git tag, and attaches the installer, portable ZIP, and SHA-256 manifest to its prerelease.
