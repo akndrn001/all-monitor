@@ -36,7 +36,6 @@ namespace AllMonitor
         List<Pane> panes = new List<Pane>();
         CoreWebView2Environment shellEnv, accountEnv;
         Store store;
-        Icons icons;
         long dirBytes, memory;
 
         static readonly string AppDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -184,7 +183,7 @@ namespace AllMonitor
             var account = Find(Str(m, "id"));
             switch (type)
             {
-                case "ready": PushState(); LoadIcons(); return;
+                case "ready": PushState(); return;
                 case "titlebar": ThemeTitleBar((bool)m["dark"]); return;
                 case "browse":
                     using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Pilih tempat menyimpan data All Monitor" })
@@ -198,7 +197,6 @@ namespace AllMonitor
                     File.WriteAllText(ConfigFile, dir, Encoding.UTF8);
                     RememberFolder(store.Dir);
                     PushState();
-                    LoadIcons();
                     return;
             }
             if (store == null) return;
@@ -318,14 +316,6 @@ namespace AllMonitor
 
         // ---------------------------------------------------------------- tampilan akun
 
-        async void LoadIcons()
-        {
-            if (store == null) return;
-            if (icons == null) icons = new Icons(Path.Combine(store.Dir, "Ikon"), map => Post(new { type = "icons", icons = map }));
-            try { await icons.Load(); }
-            catch (Exception e) { Log.Write("Ikon: " + e.Message); }
-        }
-
         async Task ApplyLayout()
         {
             var wanted = new HashSet<string>(panes.Select(p => p.id));
@@ -424,22 +414,6 @@ namespace AllMonitor
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) accountEnv = null;
                 Drop(account.id);
                 Toast("Halaman " + account.name + " berhenti. Klik akunnya lagi untuk memuat ulang.");
-            };
-
-            // Ikon situs juga diambil dari halaman yang dibuka, untuk situs yang menolak unduhan langsung.
-            core.FaviconChanged += async (s, e) =>
-            {
-                try
-                {
-                    if (icons == null || !platform.Matches(core.Source)) return;
-                    using (var image = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png))
-                    using (var buffer = new MemoryStream())
-                    {
-                        await image.CopyToAsync(buffer);
-                        icons.Offer(platform.id, buffer.ToArray());
-                    }
-                }
-                catch (Exception ex) { Log.Write("Ikon " + platform.id + ": " + ex.Message); }
             };
 
             if (platform.id == "muse")

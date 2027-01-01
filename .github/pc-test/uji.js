@@ -135,9 +135,6 @@ const names = page => page.$$eval('.acc .name', l => l.map(x => x.textContent));
   await p.click('[data-do=mini]');
   await sleep(3000); shot('10-menu-ciut');
   await stop(s);
-  // Salin ikon yang diunduh aplikasi, untuk dimasukkan ke dalam aplikasi
-  const ikon = path.join(data, 'Ikon');
-  for (const f of fs.readdirSync(ikon)) fs.copyFileSync(path.join(ikon, f), path.join(shots, 'ikon-' + f));
   console.log('LULUS');
   process.exit(0);
 })().catch(e => {
