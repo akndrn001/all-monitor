@@ -17,7 +17,7 @@ const I = {
   more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 
-let ICONS = {}, S = null, page = 'beranda', selected = null, second = null, split = false, query = '', modal = null, drag = null, lastPage = null, toastTimer;
+let S = null, page = 'beranda', selected = null, second = null, split = false, query = '', modal = null, drag = null, lastPage = null, toastTimer;
 
 const account = id => S.accounts.find(a => a.id === id);
 const platform = id => S.platforms.find(p => p.id === id);
@@ -36,11 +36,9 @@ function pick(id) {
   render();
 }
 
-// Logo yang ikut di dalam aplikasi, sama dengan versi HP; sisanya diambil dari situs resminya.
-const BUNDLED = ['chatgpt', 'gemini', 'grok', 'deepseek', 'qwen', 'dola'];
-const badge = p => BUNDLED.includes(p.id) ? `<span class="badge logo"><img src="logos/${p.id}.png" alt=""></span>`
-  : ICONS[p.id] ? `<span class="badge logo site"><img src="${ICONS[p.id]}" alt=""></span>`
-  : `<span class="badge p-${p.id}">${p.mark}</span>`;
+// Semua logo ikut di dalam aplikasi. Ikon situs diberi latar putih, sama seperti di HP.
+const SITE = ['muse', 'claude', 'flow', 'perplexity', 'kimi', 'copilot', 'manus'];
+const badge = p => `<span class="badge logo ${SITE.includes(p.id) ? 'site' : ''}"><img src="logos/${p.id}.png" alt=""></span>`;
 
 const toggle = a => `<button class="switch" role="switch" aria-checked="${a.enabled}" data-do="toggle" data-id="${a.id}"
   aria-label="Saklar ${esc(a.name)}" title="${a.enabled ? 'Matikan akun' : 'Nyalakan akun'}"><i></i></button>`;
@@ -192,11 +190,14 @@ function setupPage() {
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 systemDark.addEventListener('change', () => render());
 const isDark = () => S.settings?.followSystem ? systemDark.matches : !!S.settings?.dark;
+let titleDark;
 const themeName = () => S.settings.followSystem ? 'ikut' : S.settings.dark ? 'gelap' : 'terang';
 
 function render() {
   if (!S || drag) return;
   document.documentElement.classList.toggle('dark', isDark());
+  // Bilah judul Windows (tombol kecilkan, perbesar, tutup) mengikuti tema aplikasi.
+  if (isDark() !== titleDark) send({ type: 'titlebar', dark: titleDark = isDark() });
   const app = $('#app');
   if (S.setup) { app.innerHTML = setupPage(); layout(); return; }
   fixSelection();
@@ -240,7 +241,7 @@ function openModal(html) {
 
 function addDialog() {
   openModal(`<h1>Tambah akun</h1><label>Nama (boleh kosong)<input class="field" id="newName" maxlength="40"></label>
-    <div>Pilih AI</div><div class="grid3">${S.platforms.map(p => `<button class="btn" data-do="create" data-p="${p.id}">${p.label}</button>`).join('')}</div>
+    <div>Pilih AI</div><div class="grid3">${S.platforms.map(p => `<button class="pick" data-do="create" data-p="${p.id}">${badge(p)}<span>${p.label}</span></button>`).join('')}</div>
     <div class="row"><span class="grow"></span><button class="btn" data-do="close">Batal</button></div>`);
 }
 function menuDialog(a) {
@@ -352,9 +353,6 @@ host.addEventListener('message', ({ data: m }) => {
     S.accounts = S.accounts || [];
     // Jangan menimpa kotak isian yang sedang dipakai di layar awal
     if (!(S.setup && $('#dir'))) render();
-  } else if (m.type === 'icons') {
-    ICONS = m.icons;
-    if (!(S?.setup && $('#dir'))) render();
   } else if (m.type === 'folder') {
     const d = $('#dir'); if (d) d.value = m.path;
   } else if (m.type === 'select') {

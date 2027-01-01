@@ -36,7 +36,6 @@ namespace AllMonitor
         List<Pane> panes = new List<Pane>();
         CoreWebView2Environment shellEnv, accountEnv;
         Store store;
-        Icons icons;
         long dirBytes, memory;
 
         static readonly string AppDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -46,6 +45,22 @@ namespace AllMonitor
 
         [DllImport("user32.dll")]
         static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+
+        /// <summary>Warna bilah judul ikut tema. Windows lama mengabaikan atribut yang tidak dikenalnya.</summary>
+        void ThemeTitleBar(bool dark)
+        {
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
+            var on = dark ? 1 : 0;
+            DwmSetWindowAttribute(handle, 20, ref on, 4);          // mode gelap (Windows 10 dan 11)
+            var back = dark ? 0x301B12 : 0xFFFFFF;                 // 0x00BBGGRR, sama dengan menu samping
+            var text = dark ? 0xFFF2ED : 0x32180C;
+            DwmSetWindowAttribute(handle, 35, ref back, 4);        // warna bilah (Windows 11)
+            DwmSetWindowAttribute(handle, 36, ref text, 4);        // warna tulisan (Windows 11)
+        }
 
         public MainWindow()
         {
@@ -104,6 +119,7 @@ namespace AllMonitor
                 LoadStore();
                 RestoreBounds_();
                 var dark = store?.Saved.settings.dark == true;
+                ThemeTitleBar(dark);
                 shell.DefaultBackgroundColor = dark ? System.Drawing.Color.FromArgb(11, 18, 34) : System.Drawing.Color.FromArgb(244, 247, 254);
                 shellEnv = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppDir, "cache-tampilan"));
                 await shell.EnsureCoreWebView2Async(shellEnv);
@@ -167,7 +183,8 @@ namespace AllMonitor
             var account = Find(Str(m, "id"));
             switch (type)
             {
-                case "ready": PushState(); LoadIcons(); return;
+                case "ready": PushState(); return;
+                case "titlebar": ThemeTitleBar((bool)m["dark"]); return;
                 case "browse":
                     using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Pilih tempat menyimpan data All Monitor" })
                         if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK)
@@ -180,7 +197,6 @@ namespace AllMonitor
                     File.WriteAllText(ConfigFile, dir, Encoding.UTF8);
                     RememberFolder(store.Dir);
                     PushState();
-                    LoadIcons();
                     return;
             }
             if (store == null) return;
@@ -300,14 +316,6 @@ namespace AllMonitor
 
         // ---------------------------------------------------------------- tampilan akun
 
-        async void LoadIcons()
-        {
-            if (store == null) return;
-            if (icons == null) icons = new Icons(Path.Combine(store.Dir, "Ikon"), map => Post(new { type = "icons", icons = map }));
-            try { await icons.Load(); }
-            catch (Exception e) { Log.Write("Ikon: " + e.Message); }
-        }
-
         async Task ApplyLayout()
         {
             var wanted = new HashSet<string>(panes.Select(p => p.id));
@@ -406,22 +414,6 @@ namespace AllMonitor
                 if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) accountEnv = null;
                 Drop(account.id);
                 Toast("Halaman " + account.name + " berhenti. Klik akunnya lagi untuk memuat ulang.");
-            };
-
-            // Ikon situs juga diambil dari halaman yang dibuka, untuk situs yang menolak unduhan langsung.
-            core.FaviconChanged += async (s, e) =>
-            {
-                try
-                {
-                    if (icons == null || !platform.Matches(core.Source)) return;
-                    using (var image = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png))
-                    using (var buffer = new MemoryStream())
-                    {
-                        await image.CopyToAsync(buffer);
-                        icons.Offer(platform.id, buffer.ToArray());
-                    }
-                }
-                catch (Exception ex) { Log.Write("Ikon " + platform.id + ": " + ex.Message); }
             };
 
             if (platform.id == "muse")
