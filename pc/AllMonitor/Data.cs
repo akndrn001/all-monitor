@@ -53,6 +53,7 @@ namespace AllMonitor
         public string id, name, platform, lastUrl;
         public bool enabled = true;
         public int unread;
+        public double zoom = 1;
         public Quota quota;
     }
 

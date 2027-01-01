@@ -71,6 +71,9 @@ svg{flex-shrink:0}
 .pane header .badge{width:26px;height:26px;border-radius:8px;font-size:10px;margin-right:4px}
 .tool{height:32px;min-width:32px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--mut);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .tool:hover:not(:disabled),.tool.on{background:var(--soft);color:var(--pri)}
+.zoom{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px}
+.zoom .tool{height:28px;min-width:28px;padding:0 6px}
+.zoom .pct{min-width:46px;font-variant-numeric:tabular-nums}
 .slot{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
 .spin{width:32px;height:32px;border-radius:16px;border:3px solid var(--soft);border-top-color:var(--pri);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
