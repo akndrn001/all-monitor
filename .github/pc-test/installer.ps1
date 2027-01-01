@@ -62,11 +62,13 @@ Check (-not (Test-Path "$dir\AllMonitor.exe")) 'aplikasi terhapus'
 Check (-not (Test-Path $key)) 'daftar Windows terhapus'
 Check (Test-Path "$dir\Data\penanda.txt") 'data disimpan bila diminta'
 Check (-not (Test-Path "$env:TEMP\AllMonitor-copot.exe")) 'salinan sementara terhapus'
-Remove-Item "$dir\Data\penanda.txt"
 
 # pasang lagi, lalu copot bersih lewat jendela copot
 $u = Start-Process $Setup -ArgumentList '/silent', "/dir=$dir" -PassThru -Wait
 Check ($u.ExitCode -eq 0) 'pasang lagi berhasil'
+Check ((Get-ItemProperty $key).InstallLocation -eq $dir) 'pasang lagi di folder yang sama'
+Check (Test-Path "$dir\Data\penanda.txt") 'data lama dipakai lagi'
+Remove-Item "$dir\Data\penanda.txt"
 $a = Start-Process "$dir\AllMonitor.exe" -PassThru; Start-Sleep 10
 $a.CloseMainWindow() | Out-Null; Start-Sleep 3
 Start-Process "$dir\Uninstall.exe" -ArgumentList '/uninstall'

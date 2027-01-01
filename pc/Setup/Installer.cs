@@ -49,7 +49,8 @@ namespace AllMonitorSetup
             var dir = Path.GetFullPath(text).TrimEnd('\\');
             var drive = dir.Length <= 2;
             var others = !drive && Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any()
-                         && !File.Exists(Path.Combine(dir, "AllMonitor.exe")) && !File.Exists(Path.Combine(dir, ListFile));
+                         && !File.Exists(Path.Combine(dir, "AllMonitor.exe")) && !File.Exists(Path.Combine(dir, ListFile))
+                         && !File.Exists(Path.Combine(dir, "folder-data.txt")); // bekas copot yang datanya disimpan
             return drive || others ? Path.Combine(dir + "\\", "AllMonitor") : dir;
         }
 
