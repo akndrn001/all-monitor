@@ -244,6 +244,12 @@ namespace AllMonitor
                     store.Saved.accounts = ids.Select(Find).Where(a => a != null)
                         .Concat(list.Where(a => !ids.Contains(a.id))).ToList();
                     break;
+                case "zoom": // -1 perkecil, 1 perbesar, 0 kembali ke 100%
+                    if (account == null) return;
+                    var step = Convert.ToInt32(m["step"]);
+                    account.zoom = step == 0 ? 1 : Zoom(Math.Round(account.zoom * 10 + step) / 10);
+                    if (views.TryGetValue(account.id, out var zoomed)) zoomed.ZoomFactor = account.zoom;
+                    break;
                 case "newchat":
                     if (account != null && views.TryGetValue(account.id, out var v1))
                     {
@@ -281,6 +287,7 @@ namespace AllMonitor
         }
 
         void Saved_() { store.Save(); PushState(); }
+        static double Zoom(double value) => Math.Max(0.5, Math.Min(2, value));
 
         /// <summary>Catat setiap folder data yang pernah dipakai, supaya uninstall bisa membersihkannya.</summary>
         static void RememberFolder(string dir)
@@ -303,7 +310,7 @@ namespace AllMonitor
                 dir = store?.Dir,
                 accounts = store?.Saved.accounts.Select(a => new
                 {
-                    a.id, a.name, a.platform, a.enabled, a.unread, a.quota,
+                    a.id, a.name, a.platform, a.enabled, a.unread, a.quota, a.zoom,
                     running = views.ContainsKey(a.id)
                 }),
                 settings = store?.Saved.settings,
@@ -399,6 +406,15 @@ namespace AllMonitor
             core.Profile.DefaultDownloadFolderPath = store.DownloadDir;
             core.Settings.IsWebMessageEnabled = platform.id == "muse";
             view.PreviewKeyDown += OnKey;
+            view.ZoomFactor = Zoom(account.zoom);
+            // Ctrl + roda tetikus atau Ctrl +/- di dalam halaman juga ikut diingat.
+            view.ZoomFactorChanged += (s, e) =>
+            {
+                var now = Math.Round(view.ZoomFactor, 2);
+                if (Math.Abs(now - account.zoom) < 0.005) return;
+                account.zoom = now;
+                Saved_();
+            };
 
             core.SourceChanged += (s, e) =>
             {

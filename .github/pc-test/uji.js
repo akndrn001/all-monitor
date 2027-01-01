@@ -96,6 +96,15 @@ const names = page => page.$$eval('.acc .name', l => l.map(x => x.textContent));
   if (!icons.length || icons.includes(false)) fail('ada ikon yang rusak');
   await p.click('.home-card [data-do=open]');
   await sleep(3000);
+  // Perbesar halaman akun dua kali
+  const plus = '.pane [data-do=zoom][data-step="1"]', pct = '.pane .pct';
+  await sleep(4000);
+  await p.click(plus); await sleep(1000);
+  await p.click(plus); await sleep(4000);
+  const zoomed = await p.textContent(pct);
+  console.log('ukuran tampilan', zoomed);
+  if (zoomed !== '120%') fail('tombol perbesar tidak jalan');
+  shot('3c-diperbesar');
   await p.click('[data-do=split]');
   await sleep(8000); shot('4-terbagi');
   await p.click('[data-do=theme]');
@@ -111,6 +120,15 @@ const names = page => page.$$eval('.acc .name', l => l.map(x => x.textContent));
   console.log('dibuka ulang', again);
   if (again.join() !== after.join()) fail('urutan tidak tersimpan');
   shot('7-dibuka-ulang');
+  // Akun yang tadi diperbesar harus tetap 120% setelah aplikasi dibuka ulang
+  const sizes = [];
+  for (const row of await p.$$eval('.acc', l => l.map(x => x.dataset.id))) {
+    await p.click(`.acc[data-id="${row}"]`);
+    await sleep(2000);
+    sizes.push(await p.textContent('.pane .pct'));
+  }
+  console.log('ukuran tersimpan', sizes.join(' '));
+  if (!sizes.includes('120%')) fail('ukuran tampilan tidak tersimpan');
   await p.click('.acc');
   await sleep(3000);
   // Hapus akun

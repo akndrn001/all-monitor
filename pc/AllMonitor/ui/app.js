@@ -10,6 +10,7 @@ const I = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   reload: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
   split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20.5l1.3-4.8A8 8 0 1 1 21 12z"/>',
@@ -107,6 +108,10 @@ function pane(id, first) {
   const off = !a.enabled;
   return `<section class="pane">
     <header>${badge(p)}<span class="grow"><strong class="cut">${esc(a.name)}</strong></span>
+      <span class="zoom" role="group" aria-label="Ukuran tampilan">
+        <button class="tool" data-do="zoom" data-step="-1" data-id="${a.id}" title="Perkecil (Ctrl -)" aria-label="Perkecil" ${off || a.zoom <= 0.5 ? 'disabled' : ''}>${icon(I.minus, 16)}</button>
+        <button class="tool pct" data-do="zoom" data-step="0" data-id="${a.id}" title="Kembali ke 100% (Ctrl 0)" ${off ? 'disabled' : ''}>${Math.round((a.zoom || 1) * 100)}%</button>
+        <button class="tool" data-do="zoom" data-step="1" data-id="${a.id}" title="Perbesar (Ctrl +)" aria-label="Perbesar" ${off || a.zoom >= 2 ? 'disabled' : ''}>${icon(I.plus, 16)}</button></span>
       <button class="tool" data-do="newchat" data-id="${a.id}" title="Chat baru" ${off ? 'disabled' : ''}>${icon(I.chat, 16)}<span class="lbl">Chat baru</span></button>
       <button class="tool" data-do="reload" data-id="${a.id}" title="Muat ulang" aria-label="Muat ulang" ${off ? 'disabled' : ''}>${icon(I.reload, 16)}</button>
       ${first ? `<button class="tool ${split ? 'on' : ''}" data-do="split" title="Layar terbagi" aria-label="Layar terbagi" ${S.accounts.length < 2 ? 'disabled' : ''}>${icon(I.split, 16)}<span class="lbl">Terbagi</span></button>` : ''}
@@ -281,6 +286,7 @@ document.addEventListener('click', e => {
     case 'pickTheme': send({ type: 'setting', followSystem: b.dataset.v === 'ikut', dark: b.dataset.v === 'ikut' ? systemDark.matches : b.dataset.v === 'gelap' }); break;
     case 'toggle': send({ type: 'enable', id, value: !a.enabled }); lastLayout = ''; break;
     case 'open': pick(id); break;
+    case 'zoom': send({ type: 'zoom', id, step: +b.dataset.step }); break;
     case 'newChatSetting': send({ type: 'setting', newChat: !S.settings.newChat }); break;
     case 'clearcache': b.disabled = true; send({ type: 'clearcache' }); break;
     case 'quota': b.disabled = true; send({ type: 'quota', id }); break;
