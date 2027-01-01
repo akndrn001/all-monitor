@@ -93,7 +93,7 @@ jobs:
             CURRENT="$(gh api "repos/$GITHUB_REPOSITORY/contents/$FILE?ref=main")"
             SHA="$(jq -r '.sha' <<< "$CURRENT")"
             CONTENT="$(jq -r '.content' <<< "$CURRENT" | base64 -d)"
-            CONTENT="$(printf '%s' "$CONTENT" | sed -E "s#releases/download/pc-v[^/]+/AllMonitor-Setup\\.exe#releases/download/$RELEASE_TAG/AllMonitor-Setup.exe#g")"
+            CONTENT="$(printf '%s' "$CONTENT" | sed -E "s#releases/download/pc-v[^/]+/AllMonitor-Setup\.exe#releases/download/$RELEASE_TAG/AllMonitor-Setup.exe#g")"
             ENCODED="$(printf '%s' "$CONTENT" | base64 -w 0)"
             gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$FILE" \
               -f message="docs: point PC download to $RELEASE_TAG" \
