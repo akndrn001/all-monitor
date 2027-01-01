@@ -9,7 +9,6 @@
 <p>
   <a href="https://github.com/akndrn001/all-monitor/actions/workflows/android.yml"><img alt="Android build" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/android.yml?branch=main&label=Android%20build&logo=githubactions&logoColor=white"></a>
   <a href="https://github.com/akndrn001/all-monitor/actions/workflows/pc.yml"><img alt="Windows build" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/pc.yml?branch=main&label=Windows%20build&logo=githubactions&logoColor=white"></a>
-  <img alt="Latest release" src="https://img.shields.io/github/v/release/akndrn001/all-monitor?label=release&color=0A55D9">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
@@ -19,10 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk"><img alt="Download Android APK" src="https://img.shields.io/badge/DOWNLOAD-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
-</p>
-<p>
-  <a href="https://github.com/akndrn001/all-monitor/releases">All releases</a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img src="docs/windows-pc.svg" alt="Windows PC" width="34" align="absmiddle"> <img alt="Download Windows PC app" src="https://img.shields.io/badge/DOWNLOAD-WINDOWS%20PC-0078D4?style=for-the-badge&labelColor=111827"></a>
 </p>
 
 </div>
@@ -59,7 +55,6 @@ The two editions operate independently. Account data and browser sessions are st
 1. Download [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe).
 2. Run the installer and choose a drive and data folder.
 3. Complete setup, launch All Monitor, and add accounts.
-
 
 Windows requires the WebView2 Runtime. It is commonly available on modern Windows systems; otherwise install the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The PC app is not digitally code-signed, so Windows SmartScreen may display a warning. Every PC package is scanned by Microsoft Defender in the build workflow.
 
@@ -166,7 +161,7 @@ Each platform has its own tag and GitHub Release:
 - The PC workflow builds and tests the Windows installer before uploading it to the PC release.
 - Builds from the `main` branch create Actions artifacts for testing; they do not replace files in a stable release.
 
-Initial releases are available at [hp-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/hp-v0.1) for Android and [pc-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/pc-v0.1) for Windows. Each release page contains only its platform's application file.
+Use separate tag patterns: `hp-vX.Y` for Android and `pc-vX.Y` for Windows. Each download link points directly to one application file for its platform.
 
 ## License and trademarks
 
