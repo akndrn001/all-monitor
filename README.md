@@ -18,11 +18,10 @@
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk"><img alt="Unduh Android APK" src="https://img.shields.io/badge/UNDUH-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe"><img alt="Unduh installer Windows" src="https://img.shields.io/badge/UNDUH-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk"><img alt="Unduh Android APK" src="https://img.shields.io/badge/UNDUH-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img alt="Unduh installer Windows" src="https://img.shields.io/badge/UNDUH-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip">Windows portable (.zip)</a> ·
   <a href="https://github.com/akndrn001/all-monitor/releases">Semua rilis</a>
 </p>
 
@@ -41,7 +40,7 @@ All Monitor adalah aplikasi multi-platform untuk membuka dan mengelola beberapa 
 | Edisi | Teknologi | Sistem minimum | Paket |
 | --- | --- | --- | --- |
 | **Android** | Kotlin, Jetpack Compose, Android WebView | Android 8.0 (API 26) | APK |
-| **Windows PC** | C#, WPF, WebView2 | Windows 10/11 64-bit | Installer EXE atau ZIP portable |
+| **Windows PC** | C#, WPF, WebView2 | Windows 10/11 64-bit | Installer EXE |
 
 Kedua edisi berjalan secara mandiri. Data akun dan sesi browser disimpan secara lokal pada perangkat masing-masing; sesi tidak disinkronkan otomatis antara Android dan PC. Proyek ini tidak mengoperasikan backend untuk meneruskan pesan pengguna.
 
@@ -49,7 +48,7 @@ Kedua edisi berjalan secara mandiri. Data akun dan sesi browser disimpan secara 
 
 ### Android
 
-1. Unduh [AllMonitor.apk](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor.apk).
+1. Unduh [AllMonitor.apk](https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk).
 2. Pasang di perangkat Android 8.0 atau lebih baru.
 3. Buka aplikasi, tambahkan platform AI, lalu masuk ke akun.
 
@@ -57,15 +56,10 @@ Kedua edisi berjalan secara mandiri. Data akun dan sesi browser disimpan secara 
 
 **Installer (disarankan)**
 
-1. Unduh [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-Setup.exe).
+1. Unduh [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe).
 2. Jalankan installer dan pilih drive serta folder penyimpanan data.
 3. Selesaikan pemasangan, buka All Monitor, lalu tambahkan akun.
 
-**Portable (tanpa instalasi)**
-
-1. Unduh [AllMonitor-PC.zip](https://github.com/akndrn001/all-monitor/releases/latest/download/AllMonitor-PC.zip).
-2. Ekstrak ZIP ke folder pilihan.
-3. Jalankan `AllMonitor.exe` dari folder hasil ekstraksi.
 
 Windows memerlukan WebView2 Runtime. Komponen ini umumnya sudah tersedia pada Windows modern; bila belum, pasang [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Aplikasi PC belum memiliki tanda tangan kode digital, sehingga Windows SmartScreen mungkin menampilkan peringatan. Setiap paket PC dipindai Microsoft Defender dalam workflow build.
 
@@ -160,26 +154,19 @@ cd all-monitor
 dotnet build pc/AllMonitor/AllMonitor.csproj -c Release -o out/AllMonitor
 ```
 
-Workflow Windows juga membangun installer, membuat ZIP portable, menjalankan uji aplikasi/installer, memindai paket dengan Microsoft Defender, dan menghasilkan checksum SHA-256.
+Workflow Windows membangun installer EXE, menjalankan uji aplikasi/installer, dan memindai installer dengan Microsoft Defender.
 
 ### Build dan rilis melalui tag
 
-Kedua workflow mendukung penerbitan pada tag versi berawalan `v` (contoh: `v0.2`).
+Setiap platform memiliki tag dan GitHub Release sendiri:
 
-- Workflow Android membangun APK. Publikasi APK release memerlukan GitHub Actions Secrets `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD`.
-- Workflow Windows membangun `AllMonitor-Setup.exe`, `AllMonitor-PC.zip`, dan `SHA256SUMS-PC.txt`, lalu mengunggahnya ke GitHub Release dengan tag yang sama.
-- Jika belum ada catatan versi di `docs/release/vX.Y.md`, workflow Windows menggunakan catatan rilis otomatis dari GitHub.
+- **HP:** tag `hp-vX.Y`, berisi satu file aplikasi `AllMonitor.apk`.
+- **PC:** tag `pc-vX.Y`, berisi satu file installer `AllMonitor-Setup.exe`.
+- Workflow Android memerlukan GitHub Actions Secrets `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD` untuk menerbitkan APK release.
+- Workflow PC membangun dan menguji installer Windows sebelum mengunggahnya ke rilis PC.
 - Build dari branch `main` menghasilkan Actions artifact untuk pengujian, bukan mengganti berkas pada rilis stabil.
 
-Tag rilis yang tersedia saat dokumentasi ini diperbarui adalah `v0.1`. Rilis tersebut sudah memuat APK Android, installer Windows, ZIP portable, dan checksum Windows.
-
-Untuk memeriksa checksum installer setelah mengunduh:
-
-```powershell
-certutil -hashfile AllMonitor-Setup.exe SHA256
-```
-
-Bandingkan hasilnya dengan baris `AllMonitor-Setup.exe` pada [SHA256SUMS-PC.txt](https://github.com/akndrn001/all-monitor/releases/latest/download/SHA256SUMS-PC.txt).
+Rilis awal tersedia pada tag [hp-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/hp-v0.1) untuk Android dan [pc-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/pc-v0.1) untuk Windows. Masing-masing halaman rilis hanya menyediakan file aplikasi untuk platform tersebut.
 
 ## Lisensi dan merek dagang
 
