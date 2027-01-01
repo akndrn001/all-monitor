@@ -5,7 +5,6 @@
 # All Monitor
 
 **Satu tempat untuk mengelola banyak akun AI dari Android dan Windows.**
- 
 
 <p><a href="README.md">🇮🇩 Bahasa Indonesia</a> · <a href="README.en.md">🇬🇧 English</a></p>
 
