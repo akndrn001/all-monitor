@@ -1,8 +1,12 @@
 name: Build PC (Windows)
+
 on:
   push:
+    branches: [main]
+    tags: ['v*']
     paths: ['pc/**', '.github/workflows/pc.yml', '.github/pc-test/**']
   workflow_dispatch:
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -13,26 +17,22 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Build
+
+      - name: Build aplikasi
         run: dotnet build pc/AllMonitor/AllMonitor.csproj -c Release -o out/AllMonitor
-      - name: Bungkus zip
+
+      - name: Buat paket portable dan installer
         shell: pwsh
         run: |
           Get-ChildItem out/AllMonitor -Recurse -Include *.pdb,*.xml | Remove-Item
           Remove-Item -Recurse -Force out/AllMonitor/runtimes/win-arm64, out/AllMonitor/runtimes/win-x86 -ErrorAction SilentlyContinue
           Compress-Archive -Path out/AllMonitor -DestinationPath AllMonitor-PC.zip
-          "::notice::Ukuran zip PC $((Get-Item AllMonitor-PC.zip).Length) byte"
+          "Ukuran ZIP PC: $((Get-Item AllMonitor-PC.zip).Length) byte" | Write-Host
           Compress-Archive -Path out/AllMonitor/* -DestinationPath out/payload.zip
           dotnet build pc/Setup/Setup.csproj -c Release -o out/Setup "-p:Payload=$pwd/out/payload.zip"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item out/Setup/AllMonitor-Setup.exe .
-          "::notice::Ukuran installer $((Get-Item AllMonitor-Setup.exe).Length) byte"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AllMonitor-PC
-          path: |
-            AllMonitor-PC.zip
-            AllMonitor-Setup.exe
+
       - name: Pindai dengan Microsoft Defender
         shell: pwsh
         run: |
@@ -46,39 +46,49 @@ jobs:
             "::notice::Defender bersih: $f"
           }
           Get-FileHash AllMonitor-Setup.exe, AllMonitor-PC.zip | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS-PC.txt
-      - name: Uji jalankan aplikasi
+
+      - name: Uji aplikasi dan installer
         shell: pwsh
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
           Copy-Item -Recurse out/AllMonitor "$env:RUNNER_TEMP/AllMonitor"
-          cd .github/pc-test
+          Push-Location .github/pc-test
           npm i --no-audit --no-fund playwright-core@1.48.2
           node uji.js "$env:RUNNER_TEMP/AllMonitor"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./installer.ps1 -Setup "$env:GITHUB_WORKSPACE/AllMonitor-Setup.exe"
-      - name: Simpan foto layar
+          Pop-Location
+          ./.github/pc-test/installer.ps1 -Setup "$env:GITHUB_WORKSPACE/AllMonitor-Setup.exe"
+
+      - name: Simpan artefak build
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: foto-layar-pc
-          path: .github/pc-test/shots
-      - name: Catatan error aplikasi
-        if: always()
-        shell: pwsh
-        run: Get-Content "$env:RUNNER_TEMP/AllMonitor/catatan-error.txt" -ErrorAction SilentlyContinue
-      - name: Foto layar ke cabang sementara
-        if: always() && github.ref != 'refs/heads/main'
-        shell: bash
-        run: |
-          [ -d .github/pc-test/shots ] || exit 0
-          cd .github/pc-test/shots
-          git init -q && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Foto uji PC"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-screenshots
-      - name: Unggah ke rilis v0.1
-        if: github.ref == 'refs/heads/main'
+          name: AllMonitor-PC
+          path: |
+            AllMonitor-PC.zip
+            AllMonitor-Setup.exe
+            SHA256SUMS-PC.txt
+          if-no-files-found: warn
+
+      - name: Unggah aset Windows ke GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v0.1 >/dev/null 2>&1 || exit 0
-          gh release upload v0.1 AllMonitor-PC.zip AllMonitor-Setup.exe SHA256SUMS-PC.txt --clobber
+          set -euo pipefail
+          export GH_REPO="$GITHUB_REPOSITORY"
+          TAG="$GITHUB_REF_NAME"
+          NOTES="docs/release/$TAG.md"
+
+          # Android dan Windows dapat membuat release untuk tag yang sama.
+          # Jika belum ada, Windows membuat release agar aset PC tetap dapat diterbitkan.
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            if [ -f "$NOTES" ]; then
+              gh release create "$TAG" --title "All Monitor $TAG" --notes-file "$NOTES" --verify-tag                 || gh release view "$TAG" >/dev/null
+            else
+              gh release create "$TAG" --title "All Monitor $TAG" --generate-notes --verify-tag                 || gh release view "$TAG" >/dev/null
+            fi
+          fi
+
+          gh release upload "$TAG" AllMonitor-PC.zip AllMonitor-Setup.exe SHA256SUMS-PC.txt --clobber
