@@ -9,7 +9,6 @@
 <p>
   <a href="https://github.com/akndrn001/all-monitor/actions/workflows/android.yml"><img alt="Android build" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/android.yml?branch=main&label=Android%20build&logo=githubactions&logoColor=white"></a>
   <a href="https://github.com/akndrn001/all-monitor/actions/workflows/pc.yml"><img alt="Windows build" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/pc.yml?branch=main&label=Windows%20build&logo=githubactions&logoColor=white"></a>
-  <img alt="Latest release" src="https://img.shields.io/github/v/release/akndrn001/all-monitor?label=release&color=0A55D9">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
@@ -19,10 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk"><img alt="Unduh Android APK" src="https://img.shields.io/badge/UNDUH-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img alt="Unduh installer Windows" src="https://img.shields.io/badge/UNDUH-WINDOWS%20INSTALLER-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
-</p>
-<p>
-  <a href="https://github.com/akndrn001/all-monitor/releases">Semua rilis</a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img src="docs/windows-pc.svg" alt="Windows PC" width="34" align="absmiddle"> <img alt="Unduh aplikasi Windows PC" src="https://img.shields.io/badge/UNDUH-WINDOWS%20PC-0078D4?style=for-the-badge&labelColor=111827"></a>
 </p>
 
 </div>
@@ -59,7 +55,6 @@ Kedua edisi berjalan secara mandiri. Data akun dan sesi browser disimpan secara 
 1. Unduh [AllMonitor-Setup.exe](https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe).
 2. Jalankan installer dan pilih drive serta folder penyimpanan data.
 3. Selesaikan pemasangan, buka All Monitor, lalu tambahkan akun.
-
 
 Windows memerlukan WebView2 Runtime. Komponen ini umumnya sudah tersedia pada Windows modern; bila belum, pasang [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Aplikasi PC belum memiliki tanda tangan kode digital, sehingga Windows SmartScreen mungkin menampilkan peringatan. Setiap paket PC dipindai Microsoft Defender dalam workflow build.
 
@@ -166,7 +161,7 @@ Setiap platform memiliki tag dan GitHub Release sendiri:
 - Workflow PC membangun dan menguji installer Windows sebelum mengunggahnya ke rilis PC.
 - Build dari branch `main` menghasilkan Actions artifact untuk pengujian, bukan mengganti berkas pada rilis stabil.
 
-Rilis awal tersedia pada tag [hp-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/hp-v0.1) untuk Android dan [pc-v0.1](https://github.com/akndrn001/all-monitor/releases/tag/pc-v0.1) untuk Windows. Masing-masing halaman rilis hanya menyediakan file aplikasi untuk platform tersebut.
+Gunakan pola tag terpisah: `hp-vX.Y` untuk Android dan `pc-vX.Y` untuk Windows. Setiap unduhan langsung mengarah ke satu file aplikasi sesuai platform.
 
 ## Lisensi dan merek dagang
 
