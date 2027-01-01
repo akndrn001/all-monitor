@@ -83,7 +83,7 @@ namespace AllMonitorSetup
 
             // Folder data hanya ditulis saat pasang baru.
             var config = Path.Combine(dir, "folder-data.txt");
-            if (dataDir != null)
+            if (dataDir != null && !(dataDir == "Data" && File.Exists(config)))
             {
                 Directory.CreateDirectory(Path.Combine(dir, dataDir));
                 File.WriteAllText(config, dataDir, Encoding.UTF8);
@@ -120,33 +120,91 @@ namespace AllMonitorSetup
             st.InvokeMember("Save", BindingFlags.InvokeMethod, null, s, null);
         }
 
-        public static void Uninstall(string dir)
+        /// <summary>Semua folder data yang pernah dipakai aplikasi ini.</summary>
+        public static List<string> DataFolders(string dir)
+        {
+            var all = new List<string>();
+            foreach (var name in new[] { "folder-data.txt", "folder-data-lama.txt" })
+            {
+                var file = Path.Combine(dir, name);
+                if (!File.Exists(file)) continue;
+                foreach (var line in File.ReadAllLines(file, Encoding.UTF8).Where(l => l.Trim() != ""))
+                    all.Add(Path.GetFullPath(Path.Combine(dir, line.Trim())).TrimEnd('\\'));
+            }
+            // Hanya folder yang memang dibuat All Monitor.
+            return all.Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(d => File.Exists(Path.Combine(d, "all-monitor-data.txt")) || File.Exists(Path.Combine(d, "akun.json")))
+                .ToList();
+        }
+
+        public static int DownloadCount(string dir) => DataFolders(dir)
+            .Select(d => Path.Combine(d, "Unduhan")).Where(Directory.Exists)
+            .Sum(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories).Length);
+
+        /// <summary>Hapus folder beserta isinya. Proses WebView2 bisa masih memegang file beberapa detik.</summary>
+        static bool DeleteTree(string path)
+        {
+            for (var i = 0; i < 20 && Directory.Exists(path); i++)
+            {
+                try { Directory.Delete(path, true); }
+                catch (IOException) { System.Threading.Thread.Sleep(500); }
+                catch (UnauthorizedAccessException) { System.Threading.Thread.Sleep(500); }
+            }
+            return !Directory.Exists(path);
+        }
+
+        static void RemoveIfEmpty(string d)
+        {
+            if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d);
+        }
+
+        /// <returns>Daftar yang gagal dihapus (kosong = bersih).</returns>
+        public static List<string> Uninstall(string dir, bool data, bool downloads)
         {
             if (IsRunning(dir)) throw new InvalidOperationException("Tutup dulu All Monitor, lalu copot lagi.");
             var list = Path.Combine(dir, ListFile);
             if (!File.Exists(list)) throw new FileNotFoundException("Daftar pemasangan tidak ditemukan di " + dir);
+            var left = new List<string>();
+
+            // Data dulu, selagi catatan letaknya masih ada.
+            if (data)
+                foreach (var folder in DataFolders(dir))
+                {
+                    // Hanya isi buatan All Monitor; file lain di folder itu tidak disentuh.
+                    var browser = Path.Combine(folder, "Browser");
+                    if (!DeleteTree(Path.Combine(browser, "EBWebView"))) left.Add(browser);
+                    RemoveIfEmpty(browser);
+                    var down = Path.Combine(folder, "Unduhan");
+                    if (downloads && !DeleteTree(down)) left.Add(down);
+                    RemoveIfEmpty(down);
+                    foreach (var name in new[] { "akun.json", "akun.json.tmp", "akun.json.rusak", "all-monitor-data.txt" })
+                        File.Delete(Path.Combine(folder, name));
+                    RemoveIfEmpty(folder);
+                }
+
             var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var name in File.ReadAllLines(list, Encoding.UTF8).Concat(new[] { ListFile, "catatan-error.txt" }))
+            var extra = new List<string> { ListFile, "catatan-error.txt", "cek-tulis.tmp" };
+            if (data) extra.Add("folder-data-lama.txt");
+            foreach (var name in File.ReadAllLines(list, Encoding.UTF8).Concat(extra))
             {
+                // Kalau data disimpan, catatan letaknya ikut disimpan agar pemasangan berikutnya menemukannya.
+                if (!data && name == "folder-data.txt") continue;
                 var file = Path.GetFullPath(Path.Combine(root, name));
                 if (!file.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(file)) continue;
                 File.Delete(file);
                 for (var d = Path.GetDirectoryName(file); d.Length >= root.Length; d = Path.GetDirectoryName(d))
                     folders.Add(d);
             }
-            // Cache tampilan menu dibuat aplikasi sendiri; aman dihapus.
             var cache = Path.Combine(dir, "cache-tampilan");
-            if (Directory.Exists(cache))
-                try { Directory.Delete(cache, true); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            foreach (var d in folders.OrderByDescending(f => f.Length).Concat(new[] { dir }))
-                if (Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d);
+            if (!DeleteTree(cache)) left.Add(cache);
+            foreach (var d in folders.OrderByDescending(f => f.Length)) RemoveIfEmpty(d);
+            RemoveIfEmpty(dir);
 
             foreach (var link in new[] { Shortcut(Environment.SpecialFolder.Programs), Shortcut(Environment.SpecialFolder.DesktopDirectory) })
                 if (File.Exists(link)) File.Delete(link);
             Registry.CurrentUser.DeleteSubKey(RegKey, false);
+            return left;
         }
     }
 }

@@ -13,6 +13,7 @@ const I = {
   reload: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
   split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20.5l1.3-4.8A8 8 0 1 1 21 12z"/>',
+  side: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 
@@ -35,53 +36,64 @@ function pick(id) {
   render();
 }
 
+const badge = p => `<span class="badge p-${p.id}">${p.mark}</span>`;
+
 function row(a, n) {
   const p = platform(a.platform);
-  const sub = p.label + (!a.enabled ? ' · Mati' : a.unread ? ` · ${a.unread} pesan baru` : a.running ? ' · Aktif' : '');
-  return `<div class="acc ${a.id === selected ? 'on' : ''} ${a.enabled ? '' : 'off'}" data-id="${a.id}" role="button" tabindex="0">
-    <span class="badge">${p.mark}</span>
-    <span class="grow"><div class="name cut">${esc(a.name)}</div><div class="mut small cut">${esc(sub)}</div></span>
-    <span class="mut small">${n < 9 ? 'Ctrl+' + (n + 1) : ''}</span></div>`;
+  const sub = p.label + (!a.enabled ? ' · Mati' : a.unread ? ` · ${a.unread} pesan baru` : '');
+  return `<div class="acc ${a.id === selected && page === 'akun' ? 'on' : ''} ${a.enabled ? '' : 'off'}" data-id="${a.id}" role="button" tabindex="0"
+      title="${esc(a.name)}${n < 9 ? ' (Ctrl+' + (n + 1) + ')' : ''}" aria-label="${esc(a.name)}, ${esc(sub)}">
+    <span class="mark">${badge(p)}${a.running && a.enabled ? '<i class="live"></i>' : ''}${a.unread ? '<i class="new"></i>' : ''}</span>
+    <span class="grow txt"><div class="name cut">${esc(a.name)}</div><div class="mut small cut">${esc(sub)}</div></span>
+    <span class="mut small key">${n < 9 ? n + 1 : ''}</span></div>`;
 }
 
 function listHtml() {
   const q = query.toLowerCase();
   const rows = S.accounts.map((a, n) => [a, n]).filter(([a]) => !q || (a.name + ' ' + platform(a.platform).label).toLowerCase().includes(q));
-  if (!S.accounts.length) return '<div class="mut small" style="padding:8px">Belum ada akun.</div>';
-  return rows.map(([a, n]) => row(a, n)).join('') || '<div class="mut small" style="padding:8px">Tidak ketemu.</div>';
+  if (!S.accounts.length) return '<div class="mut small txt" style="padding:8px">Belum ada akun.</div>';
+  return rows.map(([a, n]) => row(a, n)).join('') || '<div class="mut small txt" style="padding:8px">Tidak ketemu.</div>';
 }
 
-function pane(id) {
+const isMini = () => S.settings.mini || innerWidth < 1000;
+
+function sidebar() {
+  const nav = (k, label, ic) => `<button class="nav ${page === k ? 'on' : ''}" data-page="${k}" title="${label}" aria-label="${label}">${icon(ic, 20)}<span class="txt">${label}</span></button>`;
+  return `<aside class="side">
+    <div class="brand"><img src="brand.svg" alt=""><strong class="grow txt">All Monitor</strong>
+      <button class="icon" data-do="mini" title="Ciutkan atau lebarkan menu" aria-label="Ciutkan atau lebarkan menu">${icon(I.side, 18)}</button></div>
+    <input class="search txt" id="search" placeholder="Cari akun   Ctrl+K" aria-label="Cari akun" value="${esc(query)}">
+    <div class="list" id="list">${listHtml()}</div>
+    <button class="btn pri" data-do="add" title="Tambah akun" aria-label="Tambah akun">${icon(I.plus, 18)}<span class="txt">Tambah akun</span></button>
+    <nav class="foot">${nav('akun', 'Akun', I.home)}${nav('monitor', 'Monitor', I.chart)}${nav('atur', 'Pengaturan', I.gear)}
+      <button class="nav" data-do="theme" title="Mode gelap atau terang" aria-label="Mode gelap atau terang">${icon(I.moon, 20)}<span class="txt">Tema</span></button></nav>
+  </aside>`;
+}
+
+function pane(id, first) {
   const a = account(id);
   if (!a) return '';
   const p = platform(a.platform);
   const off = !a.enabled;
   return `<section class="pane">
-    <header><span class="dot" style="${off ? 'background:var(--mut)' : ''}"></span>
-      <strong class="cut">${esc(a.name)}</strong><span class="mut small grow cut">${p.label}</span>
-      <button class="btn" data-do="newchat" data-id="${a.id}" title="Chat baru" ${off ? 'disabled' : ''}>${icon(I.chat, 16)}<span class="lbl">Chat baru</span></button>
-      <button class="btn" data-do="reload" data-id="${a.id}" title="Muat ulang" aria-label="Muat ulang" ${off ? 'disabled' : ''}>${icon(I.reload, 16)}</button>
-      <button class="btn" data-do="menu" data-id="${a.id}" title="Atur akun" aria-label="Atur akun">${icon(I.more, 16)}</button>
+    <header>${badge(p)}<span class="grow"><strong class="cut">${esc(a.name)}</strong></span>
+      <button class="tool" data-do="newchat" data-id="${a.id}" title="Chat baru" ${off ? 'disabled' : ''}>${icon(I.chat, 16)}<span class="lbl">Chat baru</span></button>
+      <button class="tool" data-do="reload" data-id="${a.id}" title="Muat ulang" aria-label="Muat ulang" ${off ? 'disabled' : ''}>${icon(I.reload, 16)}</button>
+      ${first ? `<button class="tool ${split ? 'on' : ''}" data-do="split" title="Layar terbagi" aria-label="Layar terbagi" ${S.accounts.length < 2 ? 'disabled' : ''}>${icon(I.split, 16)}<span class="lbl">Terbagi</span></button>` : ''}
+      <button class="tool" data-do="menu" data-id="${a.id}" title="Atur akun" aria-label="Atur akun">${icon(I.more, 16)}</button>
     </header>
     <div class="slot" data-slot="${off ? '' : a.id}">${off
-      ? `<div class="big">Akun dimatikan</div><button class="btn pri" data-do="enable" data-id="${a.id}">Nyalakan</button>`
-      : '<div class="mut">Memuat halaman…</div>'}</div></section>`;
+      ? `<strong>Akun dimatikan</strong><button class="btn pri" data-do="enable" data-id="${a.id}">Nyalakan</button>`
+      : '<div class="spin" role="status" aria-label="Memuat"></div><div class="mut">Membuka ' + p.label + '…</div>'}</div></section>`;
 }
 
 function accountsPage() {
-  const main = !S.accounts.length
-    ? `<div class="center"><div style="text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center">
-        <h1>Tambah akun pertama Anda</h1><div class="mut">Setiap akun punya login sendiri.</div>
-        <button class="btn pri" data-do="add">${icon(I.plus, 18)}Tambah akun</button></div></div>`
-    : `<div class="bar"><h1 class="grow cut">${esc(account(selected).name)}</h1>
-        <button class="btn ${split ? 'pri' : ''}" data-do="split" ${S.accounts.length < 2 ? 'disabled' : ''}>${icon(I.split, 16)}Layar terbagi</button></div>
-       <div class="panes">${pane(selected)}${split && second ? pane(second) : ''}</div>`;
-  return `<aside class="side">
-      <button class="btn pri" data-do="add" style="height:44px">${icon(I.plus, 18)}Tambah akun</button>
-      <div class="row mut small" style="padding:8px 4px 0"><strong class="grow">AKUN (${S.accounts.length})</strong><span>Seret untuk urutkan</span></div>
-      <div class="list" id="list">${listHtml()}</div>
-      <div class="mut small cut" title="${esc(S.dir)}">Data: ${esc(S.dir)}</div>
-    </aside><main class="main">${main}</main>`;
+  if (!S.accounts.length) return `<main class="main"><div class="center"><div class="welcome">
+      <img src="brand.svg" alt=""><h1>Pilih AI pertama Anda</h1><div class="mut">Setiap akun punya login sendiri dan tidak saling tercampur.</div>
+      <div class="grid4">${S.platforms.map(p => `<button class="pick" data-do="quick" data-p="${p.id}">${badge(p)}<span>${p.label}</span></button>`).join('')}</div>
+    </div></div></main>`;
+  const two = split && second;
+  return `<main class="main"><div class="panes">${pane(selected, true)}${two ? pane(second, false) : ''}</div></main>`;
 }
 
 const size = b => !b ? 'menghitung…' : b > 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1048576) + ' MB';
@@ -129,22 +141,18 @@ function render() {
   if (!S || drag) return;
   document.documentElement.classList.toggle('dark', !!S.settings?.dark);
   const app = $('#app');
-  const top = `<div class="top"><div class="brand"><img src="brand.svg" alt="">All Monitor</div>
-    ${S.setup ? '' : `<input class="search" id="search" placeholder="Cari akun (Ctrl+K)" aria-label="Cari akun" value="${esc(query)}">`}</div>`;
-  if (S.setup) { app.innerHTML = top + setupPage(); layout(); return; }
+  if (S.setup) { app.innerHTML = setupPage(); layout(); return; }
   fixSelection();
   const focus = document.activeElement?.id === 'search';
   const scroll = $('#list')?.scrollTop, pageScroll = $('.page')?.scrollTop;
-  const nav = (k, label, ic) => `<button class="nav ${page === k ? 'on' : ''}" data-page="${k}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
-  app.innerHTML = top + `<div class="body"><nav class="rail">${nav('akun', 'Akun', I.home)}${nav('monitor', 'Monitor', I.chart)}${nav('atur', 'Pengaturan', I.gear)}
-    <div class="grow"></div><button class="nav" data-do="theme" title="Mode gelap atau terang" aria-label="Mode gelap atau terang">${icon(I.moon)}</button></nav>
-    ${page === 'akun' ? accountsPage() : page === 'monitor' ? monitorPage() : settingsPage()}</div>`;
+  app.className = isMini() ? 'mini' : '';
+  app.innerHTML = sidebar() + (page === 'akun' ? accountsPage() : page === 'monitor' ? monitorPage() : settingsPage());
   const entering = page !== lastPage;
   if (entering) { $('.main, .page')?.classList.add('enter'); lastPage = page; }
   if (scroll && $('#list')) $('#list').scrollTop = scroll;
   if (pageScroll && $('.page')) $('.page').scrollTop = pageScroll;
-  if (focus) { const s = $('#search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
-  layout(entering ? 240 : 0);
+  if (focus && !isMini()) { const s = $('#search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+  layout(entering ? 220 : 0);
 }
 
 /* Beri tahu aplikasi di mana halaman akun harus diletakkan. */
@@ -199,6 +207,8 @@ document.addEventListener('click', e => {
   const id = b.dataset.id, a = id && account(id);
   switch (b.dataset.do) {
     case 'add': addDialog(); break;
+    case 'quick': send({ type: 'add', platform: b.dataset.p, name: '' }); break;
+    case 'mini': send({ type: 'setting', mini: !S.settings.mini }); break;
     case 'close': closeModal(); break;
     case 'create': send({ type: 'add', platform: b.dataset.p, name: $('#newName').value }); closeModal(); break;
     case 'menu': menuDialog(a); break;
@@ -221,7 +231,7 @@ document.addEventListener('change', e => { if (e.target.id === 'limit') send({ t
 document.addEventListener('input', e => {
   if (e.target.id !== 'search') return;
   query = e.target.value;
-  if (page !== 'akun') render(); else $('#list').innerHTML = listHtml();
+  $('#list').innerHTML = listHtml();
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && modal) closeModal();
@@ -269,7 +279,11 @@ function endDrag() {
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
-addEventListener('resize', () => layout());
+let wasMini;
+addEventListener('resize', () => {
+  if (S && !S.setup && !modal && isMini() !== wasMini) { wasMini = isMini(); render(); }
+  layout();
+});
 
 
 host.addEventListener('message', ({ data: m }) => {
@@ -284,7 +298,7 @@ host.addEventListener('message', ({ data: m }) => {
     pick(m.id);
   } else if (m.type === 'key') {
     if (!S || S.setup || modal) return;
-    if (m.key === 'k') $('#search')?.focus();
+    if (m.key === 'k') { if (S.settings.mini) send({ type: 'setting', mini: false }); setTimeout(() => $('#search')?.focus(), 80); }
     else { const a = S.accounts[+m.key - 1]; if (a) pick(a.id); }
   } else if (m.type === 'toast') {
     const t = $('#toast');

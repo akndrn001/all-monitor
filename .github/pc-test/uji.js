@@ -60,8 +60,8 @@ const names = page => page.$$eval('.acc .name', l => l.map(x => x.textContent));
   await p.fill('#dir', data);
   await p.click('[data-do=setup]');
   for (const id of ['muse', 'claude', 'chatgpt']) {
-    await p.click('.side [data-do=add]');
-    await p.click(`[data-p=${id}]`);
+    if (id === 'muse') await p.click(`.welcome [data-p=${id}]`);
+    else { await p.click('.side [data-do=add]'); await p.click(`.dialog [data-p=${id}]`); }
     await sleep(7000);
   }
   shot('2-akun');
@@ -101,6 +101,18 @@ const names = page => page.$$eval('.acc .name', l => l.map(x => x.textContent));
   console.log('setelah hapus', left);
   if (left.length !== 2) fail('akun tidak terhapus');
   shot('8-hapus');
+  await stop(s);
+  // Layar kecil: jendela tidak boleh melebihi layar dan menu tetap bisa dipakai
+  execFileSync('powershell', ['-NoProfile', '-Command', 'Set-DisplayResolution -Width 1366 -Height 768 -Force']);
+  await sleep(3000);
+  s = await start(); p = s.page;
+  await p.waitForSelector('.acc'); await sleep(6000);
+  const fit = await p.evaluate(() => ({ w: innerWidth, h: innerHeight, sw: screen.availWidth, sh: screen.availHeight, over: document.documentElement.scrollWidth > innerWidth }));
+  console.log('layar kecil', JSON.stringify(fit));
+  if (fit.w > fit.sw || fit.h > fit.sh || fit.over) fail('jendela tidak pas di layar kecil');
+  shot('9-layar-kecil');
+  await p.click('[data-do=mini]');
+  await sleep(3000); shot('10-menu-ciut');
   await stop(s);
   console.log('LULUS');
   process.exit(0);

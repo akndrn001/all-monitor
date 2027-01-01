@@ -31,7 +31,10 @@ namespace AllMonitorSetup
         public SetupWindow()
         {
             Title = "Pasang All Monitor";
-            Width = 860; Height = 640; ResizeMode = ResizeMode.CanMinimize;
+            // Muat juga di layar kecil atau skala Windows 150%.
+            var area = SystemParameters.WorkArea;
+            Width = Math.Min(820, area.Width - 16); Height = Math.Min(600, area.Height - 16);
+            ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = Bg; Foreground = Ink;
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = 13.5;
@@ -76,16 +79,17 @@ namespace AllMonitorSetup
             var bottom = new StackPanel();
             bottom.Children.Add(bar);
             bottom.Children.Add(install);
-            var right = new DockPanel { Margin = new Thickness(36, 28, 36, 24) };
+            var right = new DockPanel { Margin = new Thickness(28, 22, 28, 20) };
             DockPanel.SetDock(bottom, Dock.Bottom);
             right.Children.Add(bottom);
             var body = new Grid();
-            body.Children.Add(form);
+            done.IsHitTestVisible = false;
+            body.Children.Add(new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             body.Children.Add(done);
             right.Children.Add(body);
 
             var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             Grid.SetColumn(right, 1);
             grid.Children.Add(left);
