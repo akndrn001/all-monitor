@@ -18,7 +18,7 @@
 
 <p>
   <a href="https://github.com/akndrn001/all-monitor/releases/download/hp-v0.1/AllMonitor.apk"><img alt="Unduh Android APK" src="https://img.shields.io/badge/UNDUH-ANDROID%20APK-0A55D9?style=for-the-badge&logo=android&logoColor=white&labelColor=111827"></a>
-  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img src="docs/windows-pc.svg" alt="Windows PC" width="34" align="absmiddle"> <img alt="Unduh aplikasi Windows PC" src="https://img.shields.io/badge/UNDUH-WINDOWS%20PC-0078D4?style=for-the-badge&labelColor=111827"></a>
+  <a href="https://github.com/akndrn001/all-monitor/releases/download/pc-v0.1/AllMonitor-Setup.exe"><img alt="Unduh Windows PC" src="https://img.shields.io/badge/UNDUH-WINDOWS%20PC-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=111827"></a>
 </p>
 
 </div>
