@@ -1,0 +1,83 @@
+name: Separate HP and PC releases
+
+on:
+  push:
+    branches: [release-layout/migrate-platform-tags]
+    paths: ['.github/release-layout/trigger.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pisahkan tag HP dan PC, sisakan file aplikasi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GH_REPO="$GITHUB_REPOSITORY"
+          REPO="$GITHUB_REPOSITORY"
+
+          # Simpan APK dari rilis lama sebelum rilis/tag lama dihapus.
+          mkdir -p "$RUNNER_TEMP/hp-release"
+          gh release download v0.1 --pattern AllMonitor.apk --dir "$RUNNER_TEMP/hp-release"
+          APK="$RUNNER_TEMP/hp-release/AllMonitor.apk"
+          test -s "$APK"
+
+          # Tag HP baru menunjuk ke commit sumber yang sama dengan v0.1 lama.
+          ANDROID_COMMIT="$(git rev-parse 'v0.1^{commit}')"
+          if ! git ls-remote --exit-code --tags origin refs/tags/hp-v0.1 >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a hp-v0.1 "$ANDROID_COMMIT" -m "All Monitor HP v0.1"
+            git push origin refs/tags/hp-v0.1
+          fi
+
+          # Release HP hanya berisi APK.
+          if ! gh release view hp-v0.1 >/dev/null 2>&1; then
+            gh release create hp-v0.1 "$APK" \
+              --title "All Monitor HP v0.1" \
+              --verify-tag \
+              --notes "## All Monitor HP v0.1
+
+          Aplikasi All Monitor untuk Android.
+
+          - **Aplikasi:** AllMonitor.apk
+          - **Sistem minimum:** Android 8.0 (API 26) atau lebih baru."
+          else
+            gh release upload hp-v0.1 "$APK" --clobber
+          fi
+
+          # Release PC hanya berisi installer EXE, tanpa ZIP dan checksum.
+          PC_RELEASE="$(gh api "repos/$REPO/releases/tags/pc-v0.1")"
+          PC_RELEASE_ID="$(printf '%s' "$PC_RELEASE" | jq -r '.id')"
+          while IFS= read -r ASSET_ID; do
+            [ -n "$ASSET_ID" ] || continue
+            gh api -X DELETE "repos/$REPO/releases/assets/$ASSET_ID"
+          done < <(printf '%s' "$PC_RELEASE" | jq -r '.assets[] | select(.name != "AllMonitor-Setup.exe") | .id')
+
+          gh api -X PATCH "repos/$REPO/releases/$PC_RELEASE_ID" \
+            -f name="All Monitor PC v0.1" \
+            -F prerelease=false \
+            -f body="## All Monitor PC v0.1
+
+          Aplikasi All Monitor untuk Windows 10/11 64-bit.
+
+          - **Aplikasi:** AllMonitor-Setup.exe
+          - **Sistem:** Windows 10/11 64-bit
+          - **Runtime:** Microsoft Edge WebView2 Runtime."
+
+          # Hapus release/tag umum lama setelah APK aman di hp-v0.1.
+          gh release delete v0.1 --yes --cleanup-tag
+
+          # Bersihkan branch staging satu kali yang sudah tidak dibutuhkan.
+          git push origin --delete pc-release/v0.1 || true
+
+          echo "Migrasi rilis HP dan PC selesai."
