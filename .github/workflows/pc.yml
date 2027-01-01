@@ -80,3 +80,22 @@ jobs:
           else
             gh release upload "$TAG" AllMonitor-Setup.exe --clobber
           fi
+      - name: Perbarui tautan unduhan PC di README
+        if: startsWith(github.ref, 'refs/tags/pc-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GH_REPO="$GITHUB_REPOSITORY"
+          for FILE in README.md README.en.md; do
+            CURRENT="$(gh api "repos/$GITHUB_REPOSITORY/contents/$FILE?ref=main")"
+            SHA="$(jq -r '.sha' <<< "$CURRENT")"
+            CONTENT="$(jq -r '.content' <<< "$CURRENT" | base64 -d)"
+            CONTENT="$(printf '%s' "$CONTENT" | sed -E "s#releases/download/pc-v[^/]+/AllMonitor-Setup\\.exe#releases/download/$RELEASE_TAG/AllMonitor-Setup.exe#g")"
+            ENCODED="$(printf '%s' "$CONTENT" | base64 -w 0)"
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$FILE" \
+              -f message="docs: point PC download to $RELEASE_TAG" \
+              -f content="$ENCODED" -f sha="$SHA" -f branch=main >/dev/null
+          done
