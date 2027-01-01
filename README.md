@@ -5,7 +5,7 @@
 # All Monitor
 
 <p>
-  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/build.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/build.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/akndrn001/all-monitor/actions/workflows/android.yml"><img alt="Build APK" src="https://img.shields.io/github/actions/workflow/status/akndrn001/all-monitor/android.yml?branch=main&label=build&logo=githubactions&logoColor=white"></a>
   <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-0A55D9?style=flat">
   <img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat&logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white">
@@ -78,7 +78,13 @@ Jika Windows menampilkan peringatan SmartScreen, pilih **More info → Run anywa
 
 Fitur: banyak akun dengan login terpisah, layar terbagi, seret untuk mengurutkan, `Ctrl+1…9` dan `Ctrl+K`, chat baru setiap pindah akun (kecuali Muse), mode gelap, kuota Muse, dan pembersih cache.
 
+Ukuran jendela menyesuaikan layar PC, dan menu samping mengecil sendiri di jendela sempit.
+
 Untuk memperbarui, tutup aplikasi lalu jalankan installer versi baru. Folder data tidak ikut terhapus.
+
+**Copot:** Pengaturan Windows → Aplikasi → All Monitor → Uninstall. Biarkan **Hapus semua data akun** tercentang agar tidak ada yang tertinggal, atau hilangkan centangnya untuk menyimpan login.
+
+**Keamanan berkas:** setiap build dipindai Microsoft Defender di GitHub Actions. Cocokkan berkas unduhan dengan [SHA256SUMS-PC.txt](https://github.com/akndrn001/all-monitor/releases/latest/download/SHA256SUMS-PC.txt) lewat `certutil -hashfile AllMonitor-Setup.exe SHA256`.
 
 ## Fitur
 
