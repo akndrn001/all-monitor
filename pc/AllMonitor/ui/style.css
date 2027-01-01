@@ -88,6 +88,44 @@ svg{flex-shrink:0}
 .meter{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
 .meter i{display:block;height:8px;background:var(--pri)}
 .meter i.full{background:var(--warn)}
+.meter i.warn{background:#F2994A}
+.quota{margin-top:10px}.quota .row{margin-bottom:5px}
+strong.full{color:var(--warn)}
+
+/* logo AI */
+.badge.logo{background:none;border:0;overflow:hidden}
+.badge.logo img{width:100%;height:100%;object-fit:cover}
+.badge.logo.site{background:#fff;border:1px solid var(--line);padding:5px}
+.badge.logo.site img{object-fit:contain}
+.pane header .badge.logo.site{padding:3px}
+
+/* saklar on/off */
+.switch{width:36px;height:22px;flex-shrink:0;padding:2px;border:0;border-radius:11px;background:var(--mut);display:block}
+.switch i{display:block;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .18s}
+.switch[aria-checked=true]{background:var(--pri)}
+.switch[aria-checked=true] i{transform:translateX(14px)}
+:root.dark .switch[aria-checked=true] i{background:var(--on)}
+
+/* panel kuota di menu samping */
+.kredit{flex-shrink:0;border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px;background:var(--bg)}
+.kredit .tool{height:28px;padding:0 6px;font-size:12px}
+.kredit .quota{margin-top:6px}.kredit .meter,.kredit .meter i{height:6px}
+.mini .kredit{display:none}
+
+/* kartu Beranda, seperti di HP */
+.home-card{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:190px;padding:18px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#1D4ED8,#1E3A8A)}
+.home-card.off{background:linear-gradient(135deg,#475569,#1E293B)}
+.home-card strong{font-size:18px}.home-card .small{display:block}
+.home-card .switch{background:rgba(255,255,255,.35)}
+.home-card .switch[aria-checked=true]{background:#60A5FA}
+.home-card .switch i{background:#fff}
+.home-card .summary{display:flex;flex-direction:column;gap:6px}
+.pill{padding:1px 10px;border-radius:20px;background:rgba(255,255,255,.22)}
+.pill.warn{background:#B45309}.pill.full{background:#B91C1C}
+.open{flex:1;height:42px;border:0;border-radius:12px;background:#fff;color:#1E3A8A;font-weight:700}
+.ghost{height:42px;min-width:42px;padding:0 12px;border:1px solid rgba(255,255,255,.45);border-radius:12px;background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+.ghost:hover:not(:disabled){background:rgba(255,255,255,.15)}
+.home-card :focus-visible{outline-color:#fff}
 .center{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;min-height:0}
 .setup{width:min(640px,94%);max-height:96%;overflow:auto;margin:auto;padding:32px;display:flex;flex-direction:column;gap:22px}
 .field{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);width:100%;user-select:text}
@@ -98,5 +136,6 @@ svg{flex-shrink:0}
 .enter{animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:1150px){.side{width:228px}.lbl{display:none}}
+@media (max-height:760px){.kredit .detail{display:none}}
 @media (max-height:600px){.foot .txt{display:none}.nav{height:36px}.acc{padding:5px 10px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

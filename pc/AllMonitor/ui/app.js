@@ -17,7 +17,7 @@ const I = {
   more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 
-let S = null, page = 'akun', selected = null, second = null, split = false, query = '', modal = null, drag = null, lastPage = null, toastTimer;
+let ICONS = {}, S = null, page = 'beranda', selected = null, second = null, split = false, query = '', modal = null, drag = null, lastPage = null, toastTimer;
 
 const account = id => S.accounts.find(a => a.id === id);
 const platform = id => S.platforms.find(p => p.id === id);
@@ -36,7 +36,38 @@ function pick(id) {
   render();
 }
 
-const badge = p => `<span class="badge p-${p.id}">${p.mark}</span>`;
+// Logo yang ikut di dalam aplikasi, sama dengan versi HP; sisanya diambil dari situs resminya.
+const BUNDLED = ['chatgpt', 'gemini', 'grok', 'deepseek', 'qwen', 'dola'];
+const badge = p => BUNDLED.includes(p.id) ? `<span class="badge logo"><img src="logos/${p.id}.png" alt=""></span>`
+  : ICONS[p.id] ? `<span class="badge logo site"><img src="${ICONS[p.id]}" alt=""></span>`
+  : `<span class="badge p-${p.id}">${p.mark}</span>`;
+
+const toggle = a => `<button class="switch" role="switch" aria-checked="${a.enabled}" data-do="toggle" data-id="${a.id}"
+  aria-label="Saklar ${esc(a.name)}" title="${a.enabled ? 'Matikan akun' : 'Nyalakan akun'}"><i></i></button>`;
+
+/* Kuota Muse: angka yang sudah terpakai, sama seperti di HP. */
+const level = used => used >= 90 ? 'full' : used >= 70 ? 'warn' : '';
+const hasQuota = q => q && (q.weekly != null || q.permanent != null);
+const weeklyDetail = q => { const r = (q.weeklyReset || '').trim(); return !r || /atur ulang|reset/i.test(r) ? r : 'Diatur ulang ' + r; };
+const permanentDetail = q => {
+  const raw = (q.permanentLeft || '').trim();
+  const text = raw.match(/\(([^)]*)\)/)?.[1].trim() ?? (raw.includes('%') ? '' : raw);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+const quotaRow = (title, used, detail) => `<div class="quota"><div class="row small"><span class="grow mut">${title}</span>
+  <strong class="${level(used)}">${used == null ? 'Belum terbaca' : used + '% terpakai'}</strong></div>
+  ${used == null ? '' : `<div class="meter"><i class="${level(used)}" style="width:${used}%"></i></div>`}
+  ${detail ? `<div class="mut small detail">${esc(detail)}</div>` : ''}</div>`;
+const quotaBlock = q => quotaRow('Kuota mingguan', q.weekly, weeklyDetail(q)) +
+  (q.permanent != null || q.permanentLeft ? quotaRow('Kuota permanen', q.permanent, permanentDetail(q)) : '');
+const syncButton = (a, cls = 'btn') => `<button class="${cls}" data-do="quota" data-id="${a.id}" ${a.enabled ? '' : 'disabled'}>${icon(I.reload, 15)}Sinkron</button>`;
+
+function quotaPanel() {
+  const a = [account(selected), ...S.accounts].find(x => x?.platform === 'muse');
+  if (!a) return '';
+  return `<section class="kredit txt" aria-label="Kuota Muse"><div class="row"><strong class="grow cut">Kuota ${esc(a.name)}</strong>${syncButton(a, 'tool')}</div>
+    ${hasQuota(a.quota) ? quotaBlock(a.quota) : '<div class="mut small">Belum terbaca. Login di muse.ai lalu klik Sinkron.</div>'}</section>`;
+}
 
 function row(a, n) {
   const p = platform(a.platform);
@@ -45,7 +76,7 @@ function row(a, n) {
       title="${esc(a.name)}${n < 9 ? ' (Ctrl+' + (n + 1) + ')' : ''}" aria-label="${esc(a.name)}, ${esc(sub)}">
     <span class="mark">${badge(p)}${a.running && a.enabled ? '<i class="live"></i>' : ''}${a.unread ? '<i class="new"></i>' : ''}</span>
     <span class="grow txt"><div class="name cut">${esc(a.name)}</div><div class="mut small cut">${esc(sub)}</div></span>
-    <span class="mut small key">${n < 9 ? n + 1 : ''}</span></div>`;
+    <span class="txt">${toggle(a)}</span></div>`;
 }
 
 function listHtml() {
@@ -64,8 +95,9 @@ function sidebar() {
       <button class="icon" data-do="mini" title="Ciutkan atau lebarkan menu" aria-label="Ciutkan atau lebarkan menu">${icon(I.side, 18)}</button></div>
     <input class="search txt" id="search" placeholder="Cari akun   Ctrl+K" aria-label="Cari akun" value="${esc(query)}">
     <div class="list" id="list">${listHtml()}</div>
+    ${quotaPanel()}
     <button class="btn pri" data-do="add" title="Tambah akun" aria-label="Tambah akun">${icon(I.plus, 18)}<span class="txt">Tambah akun</span></button>
-    <nav class="foot">${nav('akun', 'Akun', I.home)}${nav('monitor', 'Monitor', I.chart)}${nav('atur', 'Pengaturan', I.gear)}
+    <nav class="foot">${nav('beranda', 'Beranda', I.home)}${nav('monitor', 'Monitor', I.chart)}${nav('atur', 'Pengaturan', I.gear)}
       <button class="nav" data-do="theme" title="Mode gelap atau terang" aria-label="Mode gelap atau terang">${icon(I.moon, 20)}<span class="txt">Tema</span></button></nav>
   </aside>`;
 }
@@ -87,20 +119,38 @@ function pane(id, first) {
       : '<div class="spin" role="status" aria-label="Memuat"></div><div class="mut">Membuka ' + p.label + '…</div>'}</div></section>`;
 }
 
-function accountsPage() {
+function homeCard(a) {
+  const p = platform(a.platform);
+  const status = !a.enabled ? 'Mati' : a.unread ? `${a.unread} pesan baru` : a.running ? 'Aktif di RAM' : 'Siap';
+  const pill = (title, used) => used == null ? '' : `<div class="row"><span class="grow">${title}</span><b class="pill ${level(used)}">${used}%</b></div>`;
+  const summary = a.platform !== 'muse' ? '<div class="note">Login tersimpan terpisah untuk akun ini.</div>'
+    : hasQuota(a.quota) ? pill('Mingguan terpakai', a.quota.weekly) + pill('Permanen terpakai', a.quota.permanent)
+    : '<div class="note">Kuota belum terbaca.</div>';
+  return `<article class="home-card ${a.enabled ? '' : 'off'}">
+    <div class="row">${badge(p)}<div class="grow"><strong class="cut">${esc(a.name)}</strong><span class="small cut">${p.label} · ${status}</span></div>${toggle(a)}</div>
+    <div class="summary">${summary}</div>
+    <div class="row"><button class="open" data-do="open" data-id="${a.id}">Buka ${p.label}</button>
+      ${a.platform === 'muse' ? syncButton(a, 'ghost') : ''}
+      <button class="ghost" data-do="menu" data-id="${a.id}" title="Atur akun" aria-label="Atur ${esc(a.name)}">${icon(I.more, 16)}</button></div></article>`;
+}
+
+function homePage() {
   if (!S.accounts.length) return `<main class="main"><div class="center"><div class="welcome">
       <img src="brand.svg" alt=""><h1>Pilih AI pertama Anda</h1><div class="mut">Setiap akun punya login sendiri dan tidak saling tercampur.</div>
       <div class="grid4">${S.platforms.map(p => `<button class="pick" data-do="quick" data-p="${p.id}">${badge(p)}<span>${p.label}</span></button>`).join('')}</div>
     </div></div></main>`;
+  const on = S.accounts.filter(a => a.enabled).length;
+  return `<main class="page"><div><h1>Beranda</h1><div class="mut">${S.accounts.length} akun · ${on} menyala</div></div>
+    <div class="cards">${S.accounts.map(homeCard).join('')}</div></main>`;
+}
+
+function accountsPage() {
+  if (!S.accounts.length) return homePage();
   const two = split && second;
   return `<main class="main"><div class="panes">${pane(selected, true)}${two ? pane(second, false) : ''}</div></main>`;
 }
 
 const size = b => !b ? 'menghitung…' : b > 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1048576) + ' MB';
-const meter = (label, v, extra) => v == null ? '' : `<div style="margin-top:14px"><div class="row small"><span class="grow mut">${label}</span>
-  <strong>${v}% terpakai${v >= 90 ? ' · hampir habis' : ''}</strong></div><div class="meter"><i class="${v >= 90 ? 'full' : ''}" style="width:${v}%"></i></div>
-  ${extra ? `<div class="mut small">${esc(extra)}</div>` : ''}</div>`;
-
 function monitorPage() {
   const stat = (l, v, n) => `<div class="card"><div class="mut">${l}</div><div class="big">${v}</div><div class="mut small cut">${n}</div></div>`;
   const muse = S.accounts.filter(a => a.platform === 'muse');
@@ -108,9 +158,9 @@ function monitorPage() {
     <div class="cards">${stat('Akun berjalan', `${S.running} / ${S.settings.limit}`, 'Yang lama ditutup otomatis')}
       ${stat('Memori aplikasi', size(S.memory), 'Termasuk halaman yang terbuka')}
       ${stat('Ukuran folder data', size(S.dirBytes), esc(S.dir))}</div>
-    <div class="cards">${muse.map(a => `<div class="card"><div class="row"><span class="badge">Mu</span><strong class="grow cut">${esc(a.name)}</strong>
-        <button class="btn" data-do="quota" data-id="${a.id}" ${a.enabled ? '' : 'disabled'}>${icon(I.reload, 16)}Sinkron</button></div>
-      ${a.quota ? meter('Mingguan', a.quota.weekly, a.quota.weeklyReset) + meter('Permanen', a.quota.permanent, a.quota.permanentLeft) + `<div class="mut small" style="margin-top:10px">Diperbarui ${esc(a.quota.syncedAt)}</div>`
+    <div class="cards">${muse.map(a => `<div class="card"><div class="row">${badge(platform('muse'))}<strong class="grow cut">${esc(a.name)}</strong>
+        ${syncButton(a)}</div>
+      ${hasQuota(a.quota) ? quotaBlock(a.quota) + `<div class="mut small" style="margin-top:10px">Diperbarui ${esc(a.quota.syncedAt)}</div>`
         : '<div class="mut small" style="margin-top:14px">Kuota belum pernah dibaca.</div>'}</div>`).join('')}</div>
     <div class="card row"><div class="grow"><strong>Cache</strong><div class="mut small">Membersihkan cache tidak membuat akun keluar.</div></div>
       <button class="btn" data-do="clearcache">Bersihkan cache</button></div></main>`;
@@ -119,6 +169,8 @@ function monitorPage() {
 function settingsPage() {
   const s = S.settings;
   return `<main class="page"><h1>Pengaturan</h1>
+    <div class="card row"><div class="grow"><strong>Tema</strong><div class="mut small">Bisa mengikuti mode Windows.</div></div>
+      ${[['terang', 'Terang'], ['gelap', 'Gelap'], ['ikut', 'Ikuti Windows']].map(([k, l]) => `<button class="btn ${themeName() === k ? 'pri' : ''}" data-do="pickTheme" data-v="${k}" aria-pressed="${themeName() === k}">${l}</button>`).join('')}</div>
     <div class="card row"><div class="grow"><strong>Chat baru setiap pindah akun</strong><div class="mut small">Muse selalu melanjutkan halaman terakhir.</div></div>
       <button class="btn ${s.newChat ? 'pri' : ''}" data-do="newChatSetting" aria-pressed="${s.newChat}">${s.newChat ? 'Nyala' : 'Mati'}</button></div>
     <div class="card row"><div class="grow"><strong>Halaman yang tetap berjalan</strong><div class="mut small">Makin banyak, makin besar pemakaian RAM.</div></div>
@@ -137,16 +189,21 @@ function setupPage() {
     <button class="btn pri" data-do="setup" style="height:48px">Mulai pakai</button></div></div>`;
 }
 
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+systemDark.addEventListener('change', () => render());
+const isDark = () => S.settings?.followSystem ? systemDark.matches : !!S.settings?.dark;
+const themeName = () => S.settings.followSystem ? 'ikut' : S.settings.dark ? 'gelap' : 'terang';
+
 function render() {
   if (!S || drag) return;
-  document.documentElement.classList.toggle('dark', !!S.settings?.dark);
+  document.documentElement.classList.toggle('dark', isDark());
   const app = $('#app');
   if (S.setup) { app.innerHTML = setupPage(); layout(); return; }
   fixSelection();
   const focus = document.activeElement?.id === 'search';
   const scroll = $('#list')?.scrollTop, pageScroll = $('.page')?.scrollTop;
   app.className = isMini() ? 'mini' : '';
-  app.innerHTML = sidebar() + (page === 'akun' ? accountsPage() : page === 'monitor' ? monitorPage() : settingsPage());
+  app.innerHTML = sidebar() + ({ beranda: homePage, akun: accountsPage, monitor: monitorPage, atur: settingsPage })[page]();
   const entering = page !== lastPage;
   if (entering) { $('.main, .page')?.classList.add('enter'); lastPage = page; }
   if (scroll && $('#list')) $('#list').scrollTop = scroll;
@@ -219,7 +276,10 @@ document.addEventListener('click', e => {
     case 'askdelete': confirmDialog('Hapus akun?', `"${a.name}" beserta loginnya akan dihapus permanen.`, 'delete', id); break;
     case 'reset': case 'delete': send({ type: b.dataset.do, id }); closeModal(); break;
     case 'split': split = !split; render(); break;
-    case 'theme': send({ type: 'setting', dark: !S.settings.dark }); break;
+    case 'theme': send({ type: 'setting', dark: !isDark(), followSystem: false }); break;
+    case 'pickTheme': send({ type: 'setting', followSystem: b.dataset.v === 'ikut', dark: b.dataset.v === 'ikut' ? systemDark.matches : b.dataset.v === 'gelap' }); break;
+    case 'toggle': send({ type: 'enable', id, value: !a.enabled }); lastLayout = ''; break;
+    case 'open': pick(id); break;
     case 'newChatSetting': send({ type: 'setting', newChat: !S.settings.newChat }); break;
     case 'clearcache': b.disabled = true; send({ type: 'clearcache' }); break;
     case 'quota': b.disabled = true; send({ type: 'quota', id }); break;
@@ -236,13 +296,13 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && modal) closeModal();
   const row = e.target.closest?.('.acc');
-  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(row.dataset.id); }
+  if (row && row === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(row.dataset.id); }
 });
 
 /* Seret baris akun untuk mengurutkan; klik biasa membuka akun. */
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest('.acc');
-  if (!el || e.button !== 0) return;
+  if (!el || e.button !== 0 || e.target.closest('.switch')) return;
   drag = { el, y: e.clientY, moved: false, pointer: e.pointerId };
   el.setPointerCapture(e.pointerId);
 });
@@ -292,6 +352,9 @@ host.addEventListener('message', ({ data: m }) => {
     S.accounts = S.accounts || [];
     // Jangan menimpa kotak isian yang sedang dipakai di layar awal
     if (!(S.setup && $('#dir'))) render();
+  } else if (m.type === 'icons') {
+    ICONS = m.icons;
+    if (!(S?.setup && $('#dir'))) render();
   } else if (m.type === 'folder') {
     const d = $('#dir'); if (d) d.value = m.path;
   } else if (m.type === 'select') {

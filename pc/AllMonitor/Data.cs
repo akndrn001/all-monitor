@@ -62,6 +62,7 @@ namespace AllMonitor
         public bool newChat = true;
         public int limit = 5;
         public bool mini;
+        public bool followSystem;
         // Ukuran dan posisi jendela terakhir
         public double winX, winY, winW, winH;
         public bool winMax;

@@ -178,6 +178,8 @@ namespace AllMonitorSetup
                     var down = Path.Combine(folder, "Unduhan");
                     if (downloads && !DeleteTree(down)) left.Add(down);
                     RemoveIfEmpty(down);
+                    var icons = Path.Combine(folder, "Ikon");
+                    if (!DeleteTree(icons)) left.Add(icons);
                     foreach (var name in new[] { "akun.json", "akun.json.tmp", "akun.json.rusak", "all-monitor-data.txt" })
                         File.Delete(Path.Combine(folder, name));
                     RemoveIfEmpty(folder);
